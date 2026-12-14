@@ -1,0 +1,6 @@
+{
+  "name": "DinoRealm 3D",
+  "description": "Interactive 3D prehistoric world featuring animated T-Rex, fire dragon, orc warrior, phoenix, erupting volcano, waterfalls, and tropical flora.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

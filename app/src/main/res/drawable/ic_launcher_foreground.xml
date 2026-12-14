@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Prehistoric Volcano Peak silhouette inside 66dp safe zone -->
+    <path
+        android:fillColor="#FFEA580C"
+        android:pathData="M26,76 L45,42 L51,45 L57,41 L64,45 L82,76 Z" />
+    <!-- Molten Lava Glow Cap -->
+    <path
+        android:fillColor="#FFFBBF24"
+        android:pathData="M45,42 L51,45 L57,41 L64,45 L60,52 L54,48 L48,53 Z" />
+    <!-- Bold T-Rex Head & Jaw Emblem Silhouette -->
+    <path
+        android:fillColor="#FFFEF3C7"
+        android:pathData="M34,74 L38,54 C39,46 44,38 53,36 L68,35 C74,35 78,39 78,44 C78,48 75,51 70,51 L60,51 L60,55 L72,56 C74,56 75,58 73,60 L64,63 C59,64 55,64 51,62 L49,74 Z" />
+    <!-- Fierce Glowing Eye -->
+    <path
+        android:fillColor="#FF11161F"
+        android:pathData="M56,42m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0" />
+    <!-- Jungle Fern Leaf Accent -->
+    <path
+        android:fillColor="#FF10B981"
+        android:pathData="M28,74 C31,66 36,62 43,60 C39,65 37,69 36,74 Z" />
+</vector>

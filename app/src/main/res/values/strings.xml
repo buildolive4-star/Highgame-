@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">DinoRealm 3D</string>
+    <string name="hud_subtitle">Prehistoric 3D Valley</string>
+    <string name="hud_loading_world">Awakening prehistoric world…</string>
+    <string name="hud_models_loaded">%1$d / %2$d Live</string>
+    <string name="hud_cinematic_tour">Tour</string>
+    <string name="hud_sound_on">Ambient On</string>
+    <string name="hud_sound_off">Muted</string>
+    <string name="hud_hide_ui">Hide HUD</string>
+    <string name="hud_show_ui">Show Controls</string>
+    <string name="hud_roam_mode">Roam</string>
+    <string name="hud_inspect_mode">Inspect</string>
+    <string name="hud_play">Play</string>
+    <string name="hud_pause">Pause</string>
+    <string name="hud_animations_label">Animations</string>
+    <string name="hud_speed_label">Speed</string>
+    <string name="hud_joystick_hint">Drag pad to walk character</string>
+    <string name="hud_time_noon">Jurassic Noon</string>
+    <string name="hud_time_sunset">Golden Sunset</string>
+    <string name="hud_time_volcanic">Volcanic Dusk</string>
+    <string name="hud_time_dawn">Misty Dawn</string>
+    <string name="hud_reset_camera">Reset View</string>
+    <string name="hud_roar_action">Roar!</string>
+    <string name="hud_retry_models">Retry Load</string>
+    <string name="cd_toggle_time">Cycle sky lighting and time of day</string>
+    <string name="cd_toggle_audio">Toggle ambient prehistoric soundscape</string>
+    <string name="cd_toggle_tour">Toggle cinematic valley camera tour</string>
+    <string name="cd_toggle_hud">Toggle HUD visibility</string>
+    <string name="cd_reset_camera">Reset camera to valley overview</string>
+    <string name="cd_play_pause">Pause or resume character animation</string>
+</resources>
