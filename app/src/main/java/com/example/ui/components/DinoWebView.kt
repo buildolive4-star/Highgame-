@@ -153,6 +153,9 @@ fun DinoWebView(
 
             webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                    if (consoleMessage != null && consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                        android.util.Log.e("DinoWebView", "${consoleMessage.message()} (${consoleMessage.lineNumber()})")
+                    }
                     return true
                 }
             }
