@@ -34,29 +34,46 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 42%, #241811 0%, #0b0e14 75%);
+      background: radial-gradient(circle at 50% 42%, #132544 0%, #070b12 80%);
       color: #f8f5ee;
       z-index: 10;
       transition: opacity 0.45s ease;
       pointer-events: none;
+      padding: 24px;
     }
     #boot-splash.hidden {
       opacity: 0;
     }
+    .splash-card {
+      width: min(260px, 68vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 2px solid rgba(245, 158, 11, 0.55);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+      margin-bottom: 18px;
+    }
+    .splash-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     .spinner {
-      width: 40px;
-      height: 40px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      border: 3px solid rgba(245, 158, 11, 0.22);
+      border: 3px solid rgba(245, 158, 11, 0.25);
       border-top-color: #f59e0b;
       animation: spin 0.8s linear infinite;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .splash-text {
       font-size: 12px;
       letter-spacing: 1.4px;
       text-transform: uppercase;
-      color: rgba(248, 245, 238, 0.82);
+      color: rgba(248, 245, 238, 0.88);
+      text-align: center;
     }
     @keyframes spin {
       to { transform: rotate(360deg); }
@@ -74,8 +91,11 @@
 <body>
   <canvas id="scene-canvas"></canvas>
   <div id="boot-splash">
+    <div class="splash-card">
+      <img src="./splash_thumb.jpg" alt="DinoRealm 3D" />
+    </div>
     <div class="spinner"></div>
-    <div class="splash-text" id="splash-msg">Loading Prehistoric Valley…</div>
+    <div class="splash-text" id="splash-msg">Loading Prehistoric Jungle…</div>
   </div>
   <script type="module" src="./world.js"></script>
 </body>
