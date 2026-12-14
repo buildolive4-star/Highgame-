@@ -196,8 +196,14 @@ fun DinoWebView(
     DisposableEffect(lifecycleOwner, webView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> webView.onResume()
-                Lifecycle.Event.ON_PAUSE -> webView.onPause()
+                Lifecycle.Event.ON_RESUME -> {
+                    webView.onResume()
+                    webView.evaluateJavascript("window.DinoWorld && window.DinoWorld.setRenderActive && window.DinoWorld.setRenderActive(true);", null)
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    webView.evaluateJavascript("window.DinoWorld && window.DinoWorld.setRenderActive && window.DinoWorld.setRenderActive(false);", null)
+                    webView.onPause()
+                }
                 else -> Unit
             }
         }

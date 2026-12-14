@@ -592,7 +592,9 @@ function buildInstancedJungleFerns() {
     [-6.8, 7.2], [-9.2, 2.2], [-5.2, -6.5], [1.2, -8.5],
     [5.8, -9.8], [6.4, 8.6], [11.5, 6.2], [14.0, 5.2],
     [-11.0, 8.5], [-1.5, 9.8], [15.2, -5.8], [3.2, -3.5]
-  ];
+  ].filter(([cx, cz]) => getTerrainHeight(cx, cz) >= WATER_LEVEL + 0.15);
+
+  if (!clusters.length) return;
   const bladesPerCluster = 7;
   const total = clusters.length * bladesPerCluster;
   const inst = new THREE.InstancedMesh(frondGeo, fernMat, total);
@@ -602,7 +604,6 @@ function buildInstancedJungleFerns() {
   let idx = 0;
   clusters.forEach(([cx, cz], ci) => {
     const cy = getTerrainHeight(cx, cz);
-    if (cy < WATER_LEVEL + 0.15) return;
     for (let b = 0; b < bladesPerCluster; b++) {
       const a = (b / bladesPerCluster) * Math.PI * 2 + ci * 0.4;
       const sc = 0.65 + (b % 3) * 0.22;
@@ -616,7 +617,6 @@ function buildInstancedJungleFerns() {
       idx++;
     }
   });
-  inst.count = idx;
   inst.instanceMatrix.needsUpdate = true;
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
   scene.add(inst);
@@ -703,7 +703,117 @@ let cameraTransition = null;
 let screenShake = 0;
 const joystick = { dx: 0, dy: 0 };
 
+const SAFE_MAX_TEX_SIZE = Math.min(renderer.capabilities.maxTextureSize || 2048, 1024);
+
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  globalPaused = true;
+}, false);
+
+canvas.addEventListener('webglcontextrestored', () => {
+  globalPaused = false;
+  applyQualitySettings();
+}, false);
+
+function clampTexture(tex) {
+  if (!tex || !tex.image) return;
+  const img = tex.image;
+  const w = img.width || img.naturalWidth || 0;
+  const h = img.height || img.naturalHeight || 0;
+  if (w <= 0 || h <= 0) return;
+  if (w <= SAFE_MAX_TEX_SIZE && h <= SAFE_MAX_TEX_SIZE) return;
+  try {
+    const scale = SAFE_MAX_TEX_SIZE / Math.max(w, h);
+    const nw = Math.max(1, Math.round(w * scale));
+    const nh = Math.max(1, Math.round(h * scale));
+    const c = document.createElement('canvas');
+    c.width = nw;
+    c.height = nh;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(img, 0, 0, nw, nh);
+      tex.image = c;
+      tex.needsUpdate = true;
+    }
+  } catch (_) {}
+}
+
+function sanitizeGeometry(geo) {
+  if (!geo || !geo.attributes) return false;
+  const pos = geo.attributes.position;
+  if (!pos || !pos.array || pos.count <= 0 || pos.array.byteLength <= 0) {
+    return false;
+  }
+
+  for (const key of Object.keys(geo.attributes)) {
+    const attr = geo.attributes[key];
+    if (!attr) {
+      geo.deleteAttribute(key);
+      continue;
+    }
+    const arr = attr.isInterleavedBufferAttribute ? attr.data && attr.data.array : attr.array;
+    if (!arr || arr.byteLength <= 0 || attr.count <= 0) {
+      geo.deleteAttribute(key);
+    }
+  }
+
+  if (geo.index) {
+    const idxArr = geo.index.array;
+    if (!idxArr || idxArr.byteLength <= 0 || geo.index.count <= 0) {
+      geo.setIndex(null);
+    }
+  }
+
+  if (geo.morphAttributes) {
+    for (const mKey of Object.keys(geo.morphAttributes)) {
+      const list = geo.morphAttributes[mKey];
+      if (!Array.isArray(list)) {
+        delete geo.morphAttributes[mKey];
+      } else {
+        const valid = list.filter((a) => a && a.array && a.array.byteLength > 0 && a.count > 0);
+        if (valid.length === 0) {
+          delete geo.morphAttributes[mKey];
+        } else {
+          geo.morphAttributes[mKey] = valid;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+const TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
+
 function normalizeModelRoot(rawScene, targetHeight) {
+  const toRemove = [];
+  rawScene.traverse((obj) => {
+    if (obj.isMesh || obj.isPoints || obj.isLine) {
+      if (!sanitizeGeometry(obj.geometry)) {
+        toRemove.push(obj);
+        return;
+      }
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+      obj.frustumCulled = false;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        TEX_SLOTS.forEach((slot) => {
+          if (m[slot]) clampTexture(m[slot]);
+        });
+        if (typeof m.metalness === 'number' && m.metalness > 0.65) {
+          m.metalness = 0.45;
+        }
+        if (typeof m.roughness === 'number' && m.roughness < 0.25) {
+          m.roughness = 0.35;
+        }
+      });
+    }
+  });
+  toRemove.forEach((bad) => {
+    if (bad.parent) bad.parent.remove(bad);
+  });
+
   const wrapper = new THREE.Group();
   wrapper.add(rawScene);
   wrapper.updateMatrixWorld(true);
@@ -723,24 +833,6 @@ function normalizeModelRoot(rawScene, targetHeight) {
     -center.z * scale
   );
 
-  rawScene.traverse((obj) => {
-    if (obj.isMesh) {
-      obj.castShadow = false;
-      obj.receiveShadow = false;
-      obj.frustumCulled = false;
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      mats.forEach((m) => {
-        if (!m) return;
-        // Clamp overly dark metallic materials so they look vivid without heavy envmaps
-        if (typeof m.metalness === 'number' && m.metalness > 0.65) {
-          m.metalness = 0.45;
-        }
-        if (typeof m.roughness === 'number' && m.roughness < 0.25) {
-          m.roughness = 0.35;
-        }
-      });
-    }
-  });
   return wrapper;
 }
 
@@ -1276,6 +1368,12 @@ window.DinoWorld = {
     MODEL_SPECS.forEach((spec) => {
       if (!entities[spec.id] || !entities[spec.id].loaded) loadSingleModel(spec);
     });
+  },
+  setRenderActive(active) {
+    renderActive = !!active;
+    if (renderActive) {
+      clock.getDelta();
+    }
   }
 };
 
@@ -1300,9 +1398,12 @@ window.addEventListener('resize', onResize);
 onResize();
 
 const clock = new THREE.Clock();
+let renderActive = true;
 
 function animate() {
   requestAnimationFrame(animate);
+  if (!renderActive) return;
+
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
