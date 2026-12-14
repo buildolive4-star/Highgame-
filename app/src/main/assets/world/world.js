@@ -43,14 +43,14 @@ window.addEventListener('error', (e) => {
 });
 
 /* ==========================================================================
-   WORLD CONSTANTS & DARK 420m x 420m HAUNTED PREHISTORIC JUNGLE
+   WORLD CONSTANTS & MASSIVE 640m x 640m HAUNTED HORROR PREHISTORIC JUNGLE
    ========================================================================== */
 const WATER_LEVEL = -0.6;
-const VOLCANO_POS = { x: -52.0, z: -56.0 };
-const WF1_POS = { x: 38.0, z: -38.0 };
-const WF2_POS = { x: 52.0, z: 6.0 };
-const CAM_START_POS = new THREE.Vector3(3.0, 15.5, 42.0);
-const CAM_START_TARGET = new THREE.Vector3(-2.0, 5.5, -10.0);
+const VOLCANO_POS = { x: -78.0, z: -84.0 };
+const WF1_POS = { x: 58.0, z: -56.0 };
+const WF2_POS = { x: 76.0, z: 12.0 };
+const CAM_START_POS = new THREE.Vector3(4.0, 16.5, 48.0);
+const CAM_START_TARGET = new THREE.Vector3(-4.0, 6.0, -14.0);
 
 function seededRand(seed) {
   let s = seed % 2147483647;
@@ -62,75 +62,73 @@ function seededRand(seed) {
 }
 
 /* ==========================================================================
-   TERRAIN HEIGHT FUNCTION (WITH NATURAL CLIFF RIDGES BEHIND WATERFALLS)
+   TERRAIN HEIGHT FUNCTION (640m MASSIVE VALLEY + SCULPTED CLIFFS & LAGOON)
    ========================================================================== */
 function getTerrainHeight(x, z) {
   let h =
-    Math.sin(x * 0.032) * Math.cos(z * 0.032) * 1.45 +
-    Math.sin(x * 0.088 + z * 0.072) * 0.42 +
-    Math.cos(x * 0.02 - z * 0.023) * 0.85;
+    Math.sin(x * 0.024) * Math.cos(z * 0.024) * 1.75 +
+    Math.sin(x * 0.072 + z * 0.062) * 0.48 +
+    Math.cos(x * 0.016 - z * 0.019) * 1.05;
 
   // Flat eerie prehistoric clearing in the center
-  const dMeadow = Math.hypot(x + 1.0, z - 6.0);
-  h *= THREE.MathUtils.smoothstep(dMeadow, 15.0, 36.0);
+  const dMeadow = Math.hypot(x + 2.0, z - 6.0);
+  h *= THREE.MathUtils.smoothstep(dMeadow, 16.0, 42.0);
 
-  // Dark turquoise waterfall lagoon basin
-  const dLagoon = Math.hypot((x - 28.0) * 0.85, (z + 12.0) * 0.72);
-  if (dLagoon < 24.0) {
-    const t = 1.0 - dLagoon / 24.0;
-    h -= Math.pow(t, 1.45) * 3.7;
+  // Expanded dark turquoise haunted waterfall lagoon basin
+  const dLagoon = Math.hypot((x - 42.0) * 0.82, (z + 18.0) * 0.68);
+  if (dLagoon < 34.0) {
+    const t = 1.0 - dLagoon / 34.0;
+    h -= Math.pow(t, 1.45) * 4.0;
   }
 
-  // Winding prehistoric river flowing south from the lagoon
-  const riverX = 26.0 + Math.sin(z * 0.07) * 6.2;
-  if (z > 2.0 && z < 98.0) {
+  // Long winding cursed prehistoric river flowing south from the lagoon
+  const riverX = 40.0 + Math.sin(z * 0.055) * 9.5;
+  if (z > 2.0 && z < 155.0) {
     const dr = Math.abs(x - riverX);
-    if (dr < 8.2) {
-      const s = 1.0 - dr / 8.2;
-      h -= s * s * 2.2;
+    if (dr < 10.5) {
+      const s = 1.0 - dr / 10.5;
+      h -= s * s * 2.4;
     }
   }
 
-  // Natural mountain cliff ridge tucked BEHIND Waterfall 1 (never swallowing it!)
-  const dWf1Back = Math.hypot(x - (WF1_POS.x + 14.0), z - (WF1_POS.z - 14.0));
-  if (dWf1Back < 22.0) {
-    const t = 1.0 - dWf1Back / 22.0;
-    h += t * t * 18.0;
+  // Natural mountain cliff ridge tucked cleanly BEHIND Waterfall 1
+  const dWf1Back = Math.hypot(x - (WF1_POS.x + 16.0), z - (WF1_POS.z - 16.0));
+  if (dWf1Back < 26.0) {
+    const t = 1.0 - dWf1Back / 26.0;
+    h += t * t * 21.0;
   }
 
-  // Natural mountain cliff ridge tucked BEHIND Waterfall 2
-  const dWf2Back = Math.hypot(x - (WF2_POS.x + 16.0), z - (WF2_POS.z + 2.0));
-  if (dWf2Back < 20.0) {
-    const t = 1.0 - dWf2Back / 20.0;
-    h += t * t * 16.0;
+  // Natural mountain cliff ridge tucked cleanly BEHIND Waterfall 2
+  const dWf2Back = Math.hypot(x - (WF2_POS.x + 18.0), z - (WF2_POS.z + 2.0));
+  if (dWf2Back < 24.0) {
+    const t = 1.0 - dWf2Back / 24.0;
+    h += t * t * 18.5;
   }
 
-  // Solid basalt volcano plateau
+  // Solid scorched volcanic basalt plateau under the giant volcano
   const dVolc = Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z);
-  if (dVolc < 38.0) {
-    const plateau = 1.0 - THREE.MathUtils.smoothstep(dVolc, 19.0, 38.0);
-    h = THREE.MathUtils.lerp(h, 2.6, plateau);
+  if (dVolc < 48.0) {
+    const plateau = 1.0 - THREE.MathUtils.smoothstep(dVolc, 25.0, 48.0);
+    h = THREE.MathUtils.lerp(h, 3.2, plateau);
   }
 
-  // Towering jagged outer mountain amphitheater surrounding the 420m valley
+  // Towering jagged outer mountain amphitheater surrounding the 640m valley
   const r = Math.hypot(x, z);
-  if (r > 86.0) {
-    const rim = (r - 86.0) / 94.0;
+  if (r > 138.0) {
+    const rim = (r - 138.0) / 142.0;
     const angle = Math.atan2(z, x);
-    const ridges = 0.72 + 0.28 * Math.sin(angle * 7.0) + 0.2 * Math.cos(angle * 13.0);
-    h += Math.pow(rim, 1.48) * 58.0 * ridges;
+    const ridges = 0.72 + 0.28 * Math.sin(angle * 7.0) + 0.22 * Math.cos(angle * 13.0);
+    h += Math.pow(rim, 1.46) * 78.0 * ridges;
   }
   return h;
 }
 
 function isInCameraCorridor(x, z) {
-  return x > -7.5 && x < 10.5 && z > 18.0 && z < 49.0;
+  return x > -8.0 && x < 12.0 && z > 20.0 && z < 56.0;
 }
 
 /* ==========================================================================
    STRICT GLOBAL ZERO-OVERLAP REGISTRY & 3D COLLISION ENGINE
-   Every single landmark, tree, palm, rock, bush, and grass patch registers
-   with generous physical clearance so NOTHING ever overlaps or attaches!
    ========================================================================== */
 const WORLD_OCCUPIED = [];     // { x, z, radius, category }
 const CAMERA_COLLIDERS = [];   // { x, z, baseY, topY, radius, topRadius }
@@ -166,9 +164,9 @@ function canPlaceAt(x, z, radius, extraGap = 2.0) {
 }
 
 // Reserve giant fixed landmarks with wide buffer zones FIRST
-registerStaticZone(VOLCANO_POS.x, VOLCANO_POS.z, 30.0, 44.0, 26.0, 8.0, 'volcano', true);
-registerStaticZone(WF1_POS.x, WF1_POS.z, 17.0, 21.0, 14.0, 11.0, 'waterfall', true);
-registerStaticZone(WF2_POS.x, WF2_POS.z, 16.0, 19.0, 13.0, 10.0, 'waterfall', true);
+registerStaticZone(VOLCANO_POS.x, VOLCANO_POS.z, 36.0, 54.0, 31.0, 10.0, 'volcano', true);
+registerStaticZone(WF1_POS.x, WF1_POS.z, 18.5, 22.0, 15.0, 12.0, 'waterfall', true);
+registerStaticZone(WF2_POS.x, WF2_POS.z, 17.5, 20.0, 14.0, 11.0, 'waterfall', true);
 
 function allocateNonOverlappingSpots({
   seed,
@@ -177,7 +175,7 @@ function allocateNonOverlappingSpots({
   maxRadius,
   footprintRadius,
   extraGap = 2.2,
-  maxHeight = 36.0,
+  maxHeight = 42.0,
   minHeight = WATER_LEVEL + 0.6,
   avoidMeadow = 0.0,
   avoidCamera = true,
@@ -223,7 +221,7 @@ function allocateNonOverlappingSpots({
   }
 
   let attempts = 0;
-  const maxAttempts = count * 55;
+  const maxAttempts = count * 70;
   while (placed.length < count && attempts < maxAttempts) {
     attempts++;
     const angle = rand() * Math.PI * 2;
@@ -232,7 +230,7 @@ function allocateNonOverlappingSpots({
     const z = Math.sin(angle) * r;
 
     if (avoidCamera && isInCameraCorridor(x, z)) continue;
-    if (avoidMeadow > 0 && Math.hypot(x + 1.0, z - 6.0) < avoidMeadow) continue;
+    if (avoidMeadow > 0 && Math.hypot(x + 2.0, z - 6.0) < avoidMeadow) continue;
 
     const sc = scaleMin + rand() * (scaleMax - scaleMin);
     tryCommit(x, z, sc, rand() * Math.PI * 2, ySink);
@@ -241,210 +239,227 @@ function allocateNonOverlappingSpots({
 }
 
 /* ==========================================================================
-   ALLOCATE EVERY SINGLE STATIC ASSET WITH WIDE ZERO-OVERLAP CLEARANCES
+   ALLOCATE MASSIVE DENSE HORROR JUNGLE WITH ZERO-OVERLAP CLEARANCES
+   - 12 Ancient World Trees
+   - 24 Jungle Canopy GLB Trees
+   - 15 Pink Blossom Wind Trees
+   - 150 Twisted Dark Horror Jungle Giants
+   - 105 Tall Prehistoric Palms
+   - 90 Gnarled Haunted Dead Snag Trees
+   - 165 Giant Prehistoric Ferns & Bushes
+   - 14 Animated Red Ginger Plants
+   - 20 Basalt Stone Piles + 115 Yard Grass GLB Patches
    ========================================================================== */
-// 1. 5 Colossal Ancient World Trees (widest footprint = 12.5m!)
+// 1. 12 Colossal Ancient World Trees
 const ANCIENT_TREE_SPOTS = allocateNonOverlappingSpots({
-  seed: 501,
-  count: 5,
-  minRadius: 22.0,
-  maxRadius: 78.0,
-  footprintRadius: 12.5,
-  extraGap: 3.0,
-  avoidMeadow: 19.0,
-  scaleMin: 0.96,
-  scaleMax: 1.14,
+  seed: 601,
+  count: 12,
+  minRadius: 24.0,
+  maxRadius: 128.0,
+  footprintRadius: 12.2,
+  extraGap: 2.8,
+  avoidMeadow: 20.0,
+  scaleMin: 0.94,
+  scaleMax: 1.18,
   ySink: 0.6,
-  colliderHeight: 21.0,
-  colliderRadius: 7.5,
+  colliderHeight: 22.0,
+  colliderRadius: 7.4,
   topRadius: 9.8,
   category: 'ancient_tree',
   anchors: [
-    { x: -20.0, z: 16.0, scale: 1.04, rotY: 0.4 },
-    { x: -38.0, z: -12.0, scale: 1.12, rotY: 1.9 },
-    { x: 4.0, z: -38.0, scale: 1.08, rotY: 3.1 },
-    { x: 36.0, z: 34.0, scale: 1.06, rotY: 4.5 },
-    { x: -30.0, z: 48.0, scale: 1.12, rotY: 2.4 }
+    { x: -24.0, z: 18.0, scale: 1.06, rotY: 0.4 },
+    { x: -46.0, z: -14.0, scale: 1.14, rotY: 1.9 },
+    { x: 6.0, z: -46.0, scale: 1.08, rotY: 3.1 },
+    { x: 48.0, z: 46.0, scale: 1.1, rotY: 4.5 },
+    { x: -38.0, z: 58.0, scale: 1.15, rotY: 2.4 },
+    { x: -86.0, z: 22.0, scale: 1.16, rotY: 0.9 },
+    { x: 88.0, z: -32.0, scale: 1.12, rotY: 3.8 }
   ]
 });
 
-// 2. 7 Hero Jungle Canopy GLB Trees (10.5m radius!)
+// 2. 24 Hero Jungle Canopy GLB Trees (partitioned into spatial frustum chunks for smooth 60FPS!)
 const JUNGLE_TREE_SPOTS = allocateNonOverlappingSpots({
-  seed: 502,
-  count: 7,
+  seed: 602,
+  count: 24,
   minRadius: 20.0,
-  maxRadius: 82.0,
-  footprintRadius: 10.5,
-  extraGap: 2.8,
+  maxRadius: 132.0,
+  footprintRadius: 10.2,
+  extraGap: 2.4,
   avoidMeadow: 18.0,
   scaleMin: 0.92,
-  scaleMax: 1.16,
+  scaleMax: 1.22,
   ySink: 0.4,
-  colliderHeight: 16.5,
-  colliderRadius: 6.2,
+  colliderHeight: 17.5,
+  colliderRadius: 6.0,
   topRadius: 8.2,
   category: 'jungle_tree',
   anchors: [
-    { x: -26.0, z: -4.0, scale: 1.08, rotY: 0.5 },
-    { x: -38.0, z: 24.0, scale: 1.12, rotY: 1.8 },
-    { x: 20.0, z: -50.0, scale: 1.1, rotY: 3.0 },
-    { x: 48.0, z: -20.0, scale: 1.04, rotY: 4.3 },
-    { x: -12.0, z: 46.0, scale: 1.12, rotY: 5.1 },
-    { x: 18.0, z: 42.0, scale: 1.08, rotY: 2.2 },
-    { x: -54.0, z: 14.0, scale: 1.1, rotY: 1.1 }
+    { x: -28.0, z: -4.0, scale: 1.1, rotY: 0.5 },
+    { x: -42.0, z: 28.0, scale: 1.14, rotY: 1.8 },
+    { x: 24.0, z: -58.0, scale: 1.12, rotY: 3.0 },
+    { x: 64.0, z: -24.0, scale: 1.06, rotY: 4.3 },
+    { x: -16.0, z: 54.0, scale: 1.14, rotY: 5.1 },
+    { x: 22.0, z: 48.0, scale: 1.08, rotY: 2.2 },
+    { x: -64.0, z: 16.0, scale: 1.12, rotY: 1.1 },
+    { x: -22.0, z: -64.0, scale: 1.15, rotY: 2.8 }
   ]
 });
 
-// 3. 8 Pink Blossom Wind Trees (9.5m radius, full leaves visible from afar!)
+// 3. 15 Pink Blossom Wind Trees (full leaves visible from far away!)
 const PINK_TREE_SPOTS = allocateNonOverlappingSpots({
-  seed: 503,
-  count: 8,
+  seed: 603,
+  count: 15,
   minRadius: 17.0,
-  maxRadius: 74.0,
-  footprintRadius: 9.5,
-  extraGap: 2.5,
-  avoidMeadow: 16.0,
+  maxRadius: 118.0,
+  footprintRadius: 9.0,
+  extraGap: 2.2,
+  avoidMeadow: 16.5,
   scaleMin: 0.9,
-  scaleMax: 1.14,
+  scaleMax: 1.18,
   ySink: 0.32,
-  colliderHeight: 13.5,
-  colliderRadius: 5.8,
-  topRadius: 7.4,
+  colliderHeight: 14.0,
+  colliderRadius: 5.5,
+  topRadius: 7.2,
   category: 'pink_tree',
   anchors: [
-    { x: 14.0, z: -20.0, scale: 1.05, rotY: 0.4 },
-    { x: -18.0, z: -18.0, scale: 1.02, rotY: 1.7 },
-    { x: 17.5, z: 18.5, scale: 1.04, rotY: 2.9 },
-    { x: -28.0, z: 32.0, scale: 1.08, rotY: 4.1 },
-    { x: -6.0, z: -34.0, scale: 1.06, rotY: 5.2 }
+    { x: 16.0, z: -22.0, scale: 1.06, rotY: 0.4 },
+    { x: -20.0, z: -20.0, scale: 1.04, rotY: 1.7 },
+    { x: 20.0, z: 20.0, scale: 1.06, rotY: 2.9 },
+    { x: -32.0, z: 36.0, scale: 1.1, rotY: 4.1 },
+    { x: -8.0, z: -38.0, scale: 1.08, rotY: 5.2 },
+    { x: 44.0, z: -6.0, scale: 1.05, rotY: 1.2 },
+    { x: -56.0, z: -34.0, scale: 1.12, rotY: 3.4 },
+    { x: 12.0, z: 68.0, scale: 1.08, rotY: 2.1 }
   ]
 });
 
-// 4. 12 Basalt Stone Piles (7.0m radius + 2.8m gap -> NEVER stacked/attached!)
+// 4. 20 Basalt Stone Piles (never stacked/attached!)
 const ROCK_PILE_SPOTS = allocateNonOverlappingSpots({
-  seed: 504,
-  count: 12,
-  minRadius: 12.0,
-  maxRadius: 80.0,
-  footprintRadius: 7.0,
-  extraGap: 2.8,
+  seed: 604,
+  count: 20,
+  minRadius: 13.0,
+  maxRadius: 122.0,
+  footprintRadius: 6.8,
+  extraGap: 2.5,
   minHeight: WATER_LEVEL + 0.25,
-  avoidMeadow: 12.5,
+  avoidMeadow: 13.0,
   scaleMin: 0.88,
-  scaleMax: 1.24,
+  scaleMax: 1.28,
   ySink: 0.3,
   colliderHeight: 4.8,
-  colliderRadius: 5.5,
+  colliderRadius: 5.4,
   topRadius: 4.2,
   category: 'rock_pile',
   anchors: [
-    { x: 9.5, z: -8.5, scale: 1.04, rotY: 0.4 },
-    { x: WF1_POS.x - 17.0, z: WF1_POS.z + 12.0, scale: 1.16, rotY: 1.2 },
-    { x: WF2_POS.x - 13.0, z: WF2_POS.z + 15.0, scale: 1.18, rotY: 3.1 },
-    { x: VOLCANO_POS.x + 32.0, z: VOLCANO_POS.z + 20.0, scale: 1.22, rotY: 0.8 },
-    { x: -16.0, z: -4.0, scale: 0.94, rotY: 3.8 }
+    { x: 10.5, z: -9.0, scale: 1.06, rotY: 0.4 },
+    { x: WF1_POS.x - 18.0, z: WF1_POS.z + 14.0, scale: 1.18, rotY: 1.2 },
+    { x: WF2_POS.x - 15.0, z: WF2_POS.z + 16.0, scale: 1.2, rotY: 3.1 },
+    { x: VOLCANO_POS.x + 38.0, z: VOLCANO_POS.z + 24.0, scale: 1.26, rotY: 0.8 },
+    { x: -18.0, z: -4.0, scale: 0.96, rotY: 3.8 }
   ]
 });
 
-// 5. 6 Animated Red Ginger Tropical Plants
+// 5. 14 Animated Red Ginger Tropical Plants (rich proximity plant sound hotspots!)
 const FLORA_PLACEMENTS = allocateNonOverlappingSpots({
-  seed: 505,
-  count: 6,
+  seed: 605,
+  count: 14,
   minRadius: 10.0,
-  maxRadius: 54.0,
-  footprintRadius: 4.5,
-  extraGap: 2.0,
+  maxRadius: 90.0,
+  footprintRadius: 4.4,
+  extraGap: 1.8,
   minHeight: WATER_LEVEL + 0.4,
   avoidMeadow: 9.5,
   scaleMin: 0.94,
-  scaleMax: 1.16,
+  scaleMax: 1.2,
   ySink: 0.14,
   colliderHeight: 3.2,
-  colliderRadius: 3.0,
-  topRadius: 2.6,
+  colliderRadius: 2.9,
+  topRadius: 2.5,
   category: 'flora',
   blocksCreatures: true,
   anchors: [
-    { x: 12.5, z: 7.5, scale: 1.08, rotY: 0.3 },
-    { x: 14.5, z: -1.5, scale: 1.0, rotY: 1.6 },
-    { x: -12.0, z: 14.5, scale: 0.96, rotY: 2.8 }
+    { x: 13.5, z: 8.5, scale: 1.1, rotY: 0.3 },
+    { x: 16.0, z: -2.0, scale: 1.04, rotY: 1.6 },
+    { x: -13.0, z: 16.0, scale: 1.0, rotY: 2.8 },
+    { x: -26.0, z: -28.0, scale: 1.12, rotY: 4.0 },
+    { x: 30.0, z: 26.0, scale: 1.08, rotY: 5.1 }
   ]
 });
 
-// 6. 95 Towering Scary Twisted Dark Jungle Giants (covering valley floor AND mountain slopes!)
+// 6. 150 Towering Scary Twisted Dark Jungle Giants (covering valley floor AND mountain slopes!)
 const DARK_GIANT_SPOTS = allocateNonOverlappingSpots({
-  seed: 506,
-  count: 95,
-  minRadius: 16.0,
-  maxRadius: 126.0,
+  seed: 606,
+  count: 150,
+  minRadius: 18.0,
+  maxRadius: 188.0,
   footprintRadius: 7.2,
   extraGap: 1.8,
-  maxHeight: 40.0,
+  maxHeight: 46.0,
   minHeight: WATER_LEVEL + 0.6,
-  avoidMeadow: 16.0,
-  scaleMin: 0.92,
-  scaleMax: 1.65,
+  avoidMeadow: 17.0,
+  scaleMin: 0.94,
+  scaleMax: 1.75,
   ySink: 0.55,
-  colliderHeight: 17.5,
+  colliderHeight: 18.0,
   colliderRadius: 4.2,
-  topRadius: 6.4,
+  topRadius: 6.5,
   category: 'dark_giant'
 });
 
-// 7. 68 Tall Prehistoric Jungle Palms (dark silhouette fronds swaying in storm wind!)
+// 7. 105 Tall Prehistoric Jungle Palms (dark silhouette fronds swaying in storm wind!)
 const PALM_TREE_SPOTS = allocateNonOverlappingSpots({
-  seed: 507,
-  count: 68,
-  minRadius: 15.0,
-  maxRadius: 112.0,
-  footprintRadius: 5.5,
-  extraGap: 1.6,
-  maxHeight: 28.0,
+  seed: 607,
+  count: 105,
+  minRadius: 16.0,
+  maxRadius: 162.0,
+  footprintRadius: 5.4,
+  extraGap: 1.5,
+  maxHeight: 34.0,
   minHeight: WATER_LEVEL + 0.5,
-  avoidMeadow: 15.0,
+  avoidMeadow: 15.5,
   scaleMin: 0.95,
-  scaleMax: 1.5,
+  scaleMax: 1.55,
   ySink: 0.35,
-  colliderHeight: 13.0,
+  colliderHeight: 13.5,
   colliderRadius: 2.6,
   topRadius: 4.5,
   category: 'palm'
 });
 
-// 8. 55 Dead Haunted Snag Trees (gnarled twisted spooky dead trunks & claw branches!)
+// 8. 90 Dead Haunted Snag Trees (gnarled twisted spooky dead trunks & claw branches!)
 const SPOOKY_SNAG_SPOTS = allocateNonOverlappingSpots({
-  seed: 508,
-  count: 55,
+  seed: 608,
+  count: 90,
   minRadius: 16.0,
-  maxRadius: 118.0,
-  footprintRadius: 5.2,
-  extraGap: 1.6,
-  maxHeight: 34.0,
+  maxRadius: 176.0,
+  footprintRadius: 5.0,
+  extraGap: 1.5,
+  maxHeight: 40.0,
   minHeight: WATER_LEVEL + 0.5,
   avoidMeadow: 15.5,
-  scaleMin: 0.88,
-  scaleMax: 1.45,
+  scaleMin: 0.9,
+  scaleMax: 1.55,
   ySink: 0.4,
-  colliderHeight: 12.0,
+  colliderHeight: 12.5,
   colliderRadius: 2.5,
   topRadius: 4.0,
   category: 'snag'
 });
 
-// 9. 110 Dense Giant Prehistoric Ferns & Dark Jungle Bushes
+// 9. 165 Dense Giant Prehistoric Ferns & Dark Jungle Bushes
 const UNDERSTORY_BUSH_SPOTS = allocateNonOverlappingSpots({
-  seed: 509,
-  count: 110,
+  seed: 609,
+  count: 165,
   minRadius: 9.0,
-  maxRadius: 92.0,
+  maxRadius: 136.0,
   footprintRadius: 3.0,
   extraGap: 0.9,
-  maxHeight: 20.0,
+  maxHeight: 24.0,
   minHeight: WATER_LEVEL + 0.35,
   avoidMeadow: 8.5,
   avoidCamera: false,
-  scaleMin: 0.85,
-  scaleMax: 1.45,
+  scaleMin: 0.86,
+  scaleMax: 1.5,
   ySink: 0.14,
   colliderHeight: 0,
   colliderRadius: 0,
@@ -452,20 +467,20 @@ const UNDERSTORY_BUSH_SPOTS = allocateNonOverlappingSpots({
   blocksCreatures: false
 });
 
-// 10. 76 Lush 3D Yard Grass GLB Patches carpeting open clearings & trails
+// 10. 115 Lush 3D Yard Grass GLB Patches carpeting open clearings & trails
 const YARD_GRASS_SPOTS = allocateNonOverlappingSpots({
-  seed: 510,
-  count: 76,
+  seed: 610,
+  count: 115,
   minRadius: 2.5,
-  maxRadius: 72.0,
+  maxRadius: 112.0,
   footprintRadius: 2.5,
   extraGap: 0.8,
-  maxHeight: 14.0,
+  maxHeight: 16.0,
   minHeight: WATER_LEVEL + 0.35,
   avoidMeadow: 0.0,
   avoidCamera: false,
   scaleMin: 0.94,
-  scaleMax: 1.55,
+  scaleMax: 1.6,
   ySink: 0.1,
   colliderHeight: 0,
   colliderRadius: 0,
@@ -481,42 +496,42 @@ const YARD_GRASS_SPOTS = allocateNonOverlappingSpots({
 });
 
 /* ==========================================================================
-   CURATED ECOSYSTEM TERRITORIES (HIGH-ALTITUDE FLYERS NEVER HIT TREES!)
+   CURATED ECOSYSTEM TERRITORIES ACROSS THE MASSIVE 640m HORROR VALLEY
    ========================================================================== */
 const TREX_TERRITORIES = [
-  { x: -3.0, z: 7.0, centerX: -3.0, centerZ: 5.0, rx: 10.0, rz: 8.5, speed: 0.16, scale: 1.05, phase: 0.3, yaw: 0.4 },
-  { x: -12.0, z: 25.0, centerX: -10.0, centerZ: 24.0, rx: 8.5, rz: 7.5, speed: 0.14, scale: 0.94, phase: 1.8, yaw: 1.1 },
-  { x: 6.0, z: -13.0, centerX: 5.0, centerZ: -13.0, rx: 7.5, rz: 7.0, speed: 0.15, scale: 0.92, phase: 3.1, yaw: -0.9 },
-  { x: -22.0, z: 8.0, centerX: -20.0, centerZ: 7.0, rx: 8.0, rz: 7.0, speed: 0.13, scale: 0.88, phase: 4.4, yaw: 2.2 },
-  { x: -12.0, z: -19.0, centerX: -12.0, centerZ: -19.0, rx: 8.0, rz: 7.0, speed: 0.15, scale: 1.0, phase: 5.5, yaw: 0.1 },
-  { x: 11.0, z: 26.0, centerX: 10.0, centerZ: 26.0, rx: 7.5, rz: 7.0, speed: 0.18, scale: 0.78, phase: 2.4, yaw: -1.6 }
+  { x: -3.0, z: 8.0, centerX: -3.0, centerZ: 6.0, rx: 12.0, rz: 10.0, speed: 0.16, scale: 1.06, phase: 0.3, yaw: 0.4 },
+  { x: -16.0, z: 32.0, centerX: -14.0, centerZ: 30.0, rx: 11.0, rz: 9.5, speed: 0.14, scale: 0.96, phase: 1.8, yaw: 1.1 },
+  { x: 10.0, z: -18.0, centerX: 8.0, centerZ: -18.0, rx: 10.0, rz: 9.0, speed: 0.15, scale: 0.94, phase: 3.1, yaw: -0.9 },
+  { x: -36.0, z: 10.0, centerX: -34.0, centerZ: 9.0, rx: 12.0, rz: 10.0, speed: 0.13, scale: 0.9, phase: 4.4, yaw: 2.2 },
+  { x: -22.0, z: -36.0, centerX: -22.0, centerZ: -36.0, rx: 11.0, rz: 10.0, speed: 0.15, scale: 1.02, phase: 5.5, yaw: 0.1 },
+  { x: 24.0, z: 38.0, centerX: 22.0, centerZ: 38.0, rx: 10.5, rz: 9.5, speed: 0.18, scale: 0.82, phase: 2.4, yaw: -1.6 }
 ];
 
-// Dragons soar high at 32m–43m — completely clear of every tree crown & camera!
+// Dragons soar high at 33m–46m — completely clear of every tree crown & camera!
 const DRAGON_ROUTES = [
-  { cx: -14.0, cz: -18.0, rx: 34.0, rz: 26.0, alt: 33.0, speed: 0.24, scale: 1.08, phase: 0.2, bob: 2.4 },
-  { cx: -32.0, cz: -36.0, rx: 30.0, rz: 28.0, alt: 39.0, speed: 0.21, scale: 1.0, phase: 1.6, bob: 2.6 },
-  { cx: 6.0, cz: -8.0, rx: 36.0, rz: 28.0, alt: 31.0, speed: 0.26, scale: 0.94, phase: 3.0, bob: 2.0 },
-  { cx: -8.0, cz: 14.0, rx: 32.0, rz: 22.0, alt: 36.0, speed: 0.22, scale: 0.9, phase: 4.3, bob: 2.3 },
-  { cx: 18.0, cz: -24.0, rx: 32.0, rz: 26.0, alt: 42.0, speed: 0.19, scale: 1.12, phase: 5.4, bob: 2.8 }
+  { cx: -16.0, cz: -20.0, rx: 44.0, rz: 34.0, alt: 34.0, speed: 0.24, scale: 1.1, phase: 0.2, bob: 2.5 },
+  { cx: -48.0, cz: -52.0, rx: 42.0, rz: 38.0, alt: 42.0, speed: 0.21, scale: 1.04, phase: 1.6, bob: 2.8 },
+  { cx: 12.0, cz: -10.0, rx: 46.0, rz: 36.0, alt: 33.0, speed: 0.26, scale: 0.96, phase: 3.0, bob: 2.2 },
+  { cx: -14.0, cz: 26.0, rx: 42.0, rz: 30.0, alt: 38.0, speed: 0.22, scale: 0.92, phase: 4.3, bob: 2.4 },
+  { cx: 28.0, cz: -34.0, rx: 44.0, rz: 36.0, alt: 46.0, speed: 0.19, scale: 1.14, phase: 5.4, bob: 3.0 }
 ];
 
-// Phoenixes soar gracefully at 25m–30m — above every 21m Ancient Tree crown!
+// Phoenixes soar gracefully at 25.5m–31m — above every Ancient Tree crown!
 const PHOENIX_ROUTES = [
-  { cx: 22.0, cz: -14.0, rx: 22.0, rz: 16.0, alt: 25.5, speed: 0.34, scale: 1.05, phase: 0.5, bob: 1.8 },
-  { cx: 6.0, cz: 2.0, rx: 24.0, rz: 17.0, alt: 28.5, speed: 0.3, scale: 0.95, phase: 2.6, bob: 2.0 },
-  { cx: 34.0, cz: -6.0, rx: 20.0, rz: 15.0, alt: 24.5, speed: 0.36, scale: 0.9, phase: 4.7, bob: 1.6 }
+  { cx: 26.0, cz: -16.0, rx: 28.0, rz: 20.0, alt: 26.0, speed: 0.34, scale: 1.06, phase: 0.5, bob: 1.9 },
+  { cx: 8.0, cz: 8.0, rx: 32.0, rz: 22.0, alt: 29.5, speed: 0.3, scale: 0.96, phase: 2.6, bob: 2.1 },
+  { cx: 48.0, cz: -10.0, rx: 26.0, rz: 20.0, alt: 25.5, speed: 0.36, scale: 0.92, phase: 4.7, bob: 1.7 }
 ];
 
 const ORC_TERRITORIES = [
-  { x: 7.5, z: 10.5, centerX: 7.0, centerZ: 9.5, rx: 7.0, rz: 6.5, speed: 0.22, scale: 1.04, phase: 0.4, yaw: -0.7 },
-  { x: -13.0, z: 5.5, centerX: -12.5, centerZ: 5.0, rx: 6.5, rz: 6.0, speed: 0.2, scale: 0.96, phase: 2.5, yaw: 1.2 },
-  { x: 8.5, z: -22.0, centerX: 8.0, centerZ: -22.0, rx: 6.5, rz: 6.0, speed: 0.24, scale: 0.92, phase: 4.6, yaw: -1.8 }
+  { x: 9.0, z: 12.0, centerX: 8.5, centerZ: 11.0, rx: 9.0, rz: 8.0, speed: 0.22, scale: 1.06, phase: 0.4, yaw: -0.7 },
+  { x: -18.0, z: 7.0, centerX: -17.5, centerZ: 6.5, rx: 9.5, rz: 8.5, speed: 0.2, scale: 0.98, phase: 2.5, yaw: 1.2 },
+  { x: 14.0, z: -32.0, centerX: 13.0, centerZ: -32.0, rx: 10.0, rz: 9.0, speed: 0.24, scale: 0.94, phase: 4.6, yaw: -1.8 }
 ];
 
 const TROLL_TERRITORIES = [
-  { x: -9.5, z: -5.5, centerX: -9.5, centerZ: -6.0, rx: 7.5, rz: 7.0, speed: 0.17, scale: 1.04, phase: 0.9, yaw: 0.6 },
-  { x: 11.5, z: 1.5, centerX: 10.5, centerZ: 1.0, rx: 7.0, rz: 6.5, speed: 0.19, scale: 0.92, phase: 3.7, yaw: -1.3 }
+  { x: -11.0, z: -7.0, centerX: -11.0, centerZ: -7.5, rx: 10.0, rz: 9.0, speed: 0.17, scale: 1.06, phase: 0.9, yaw: 0.6 },
+  { x: 16.0, z: 4.0, centerX: 15.0, centerZ: 3.0, rx: 10.0, rz: 9.0, speed: 0.19, scale: 0.96, phase: 3.7, yaw: -1.3 }
 ];
 
 const MODEL_SPECS = [
@@ -613,15 +628,15 @@ const MODEL_SPECS = [
     id: 'volcano',
     name: 'Erupting Volcano',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228373/volcano_erupting_animated.glb',
-    targetHeight: 44.0,
+    targetHeight: 52.0,
     kind: 'landmark',
     landmarkStyle: 'volcano',
     walkable: false,
     home: { x: VOLCANO_POS.x, z: VOLCANO_POS.z },
-    ySink: 3.0,
+    ySink: 3.4,
     rotationY: 0.52,
-    cameraOffset: new THREE.Vector3(42.0, 21.0, 46.0),
-    targetYOffset: 16.0
+    cameraOffset: new THREE.Vector3(48.0, 25.0, 54.0),
+    targetYOffset: 19.0
   },
   {
     id: 'troll',
@@ -750,7 +765,7 @@ applyQualitySettings();
 
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.4, 520);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.4, 760);
 camera.position.copy(CAM_START_POS);
 
 const controls = new OrbitControls(camera, canvas);
@@ -763,34 +778,41 @@ controls.screenSpacePanning = false;
 controls.maxPolarAngle = Math.PI * 0.455;
 controls.minPolarAngle = 0.14;
 controls.minDistance = 6.0;
-controls.maxDistance = 120.0;
+controls.maxDistance = 175.0;
 controls.target.copy(CAM_START_TARGET);
 controls.update();
 
-const hemiLight = new THREE.HemisphereLight(0x4a7578, 0x101815, 0.92);
+const hemiLight = new THREE.HemisphereLight(0x3f656e, 0x0b1210, 0.85);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0x88b4cc, 1.45);
-sunLight.position.set(-42, 46, 32);
+const sunLight = new THREE.DirectionalLight(0x7caac4, 1.38);
+sunLight.position.set(-48, 52, 36);
 scene.add(sunLight);
 
-const fillLight = new THREE.DirectionalLight(0x305860, 0.55);
-fillLight.position.set(50, 24, -28);
+const fillLight = new THREE.DirectionalLight(0x284d57, 0.52);
+fillLight.position.set(55, 28, -32);
 scene.add(fillLight);
 
-const lavaRimLight = new THREE.DirectionalLight(0xff3a0a, 1.45);
-lavaRimLight.position.set(VOLCANO_POS.x, 26, VOLCANO_POS.z);
+const lavaRimLight = new THREE.DirectionalLight(0xff3808, 1.9);
+lavaRimLight.position.set(VOLCANO_POS.x, 34, VOLCANO_POS.z);
 scene.add(lavaRimLight);
 
+// Dynamic volcanic crater point light casting hellish orange glow over nearby horror trees
+const volcanoPointLight = new THREE.PointLight(0xff420a, 6.8, 145, 1.45);
+volcanoPointLight.position.set(VOLCANO_POS.x, 44, VOLCANO_POS.z);
+scene.add(volcanoPointLight);
+
 // Dramatic storm lightning flash light
-const lightningLight = new THREE.DirectionalLight(0xcfe8ff, 0.0);
-lightningLight.position.set(20, 80, -30);
+const lightningLight = new THREE.DirectionalLight(0xd8eeff, 0.0);
+lightningLight.position.set(24, 95, -36);
 scene.add(lightningLight);
 
-let baseLavaIntensity = 1.45;
+let baseLavaIntensity = 1.9;
 let currentAtmosphereKey = 'haunted';
 let lightningFlash = 0;
-let nextLightningTimer = 7.5;
+let lightningSecondBolt = 0;
+let nextLightningTimer = 5.5;
+const volcanoLavaMaterials = [];
 
 /* ==========================================================================
    GPU WIND SWAY SHADER
@@ -832,7 +854,7 @@ function applyWindSwayMaterial(mat, localMinY, localHeight, localWindAmp) {
 }
 
 /* ==========================================================================
-   PROCEDURAL TEXTURES (DARK PREHISTORIC SOIL, VOLCANIC BASALT, BARK)
+   HIGH-RES PROCEDURAL PBR VOLCANO BASALT + CRACKED LAVA TEXTURES & BARK
    ========================================================================== */
 function createTerrainDetailTexture() {
   const size = 256;
@@ -840,13 +862,13 @@ function createTerrainDetailTexture() {
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#808080';
+  ctx.fillStyle = '#7e7e7e';
   ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 5200; i++) {
+  for (let i = 0; i < 5600; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
     const r = 0.7 + Math.random() * 2.5;
-    const v = 108 + Math.floor((Math.random() - 0.5) * 72);
+    const v = 104 + Math.floor((Math.random() - 0.5) * 74);
     ctx.fillStyle = `rgb(${v},${v + 5},${v - 2})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -855,22 +877,184 @@ function createTerrainDetailTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(52, 52);
+  tex.repeat.set(76, 76);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
+function createVolcanoTextureSet() {
+  const size = 512;
+  const rand = seededRand(9011);
+
+  // 1. High-resolution Volcanic Basalt Rock Albedo + Bump Map
+  const rockCanvas = document.createElement('canvas');
+  rockCanvas.width = size;
+  rockCanvas.height = size;
+  const rCtx = rockCanvas.getContext('2d');
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d');
+
+  const emissiveCanvas = document.createElement('canvas');
+  emissiveCanvas.width = size;
+  emissiveCanvas.height = size;
+  const eCtx = emissiveCanvas.getContext('2d');
+
+  // Base dark obsidian charcoal rock
+  const rockGrad = rCtx.createLinearGradient(0, 0, 0, size);
+  rockGrad.addColorStop(0, '#1e1918');
+  rockGrad.addColorStop(0.45, '#2b2421');
+  rockGrad.addColorStop(1, '#181413');
+  rCtx.fillStyle = rockGrad;
+  rCtx.fillRect(0, 0, size, size);
+
+  bCtx.fillStyle = '#707070';
+  bCtx.fillRect(0, 0, size, size);
+
+  eCtx.fillStyle = '#000000';
+  eCtx.fillRect(0, 0, size, size);
+
+  // Layered jagged volcanic ridges & striated ash slopes
+  for (let i = 0; i < 420; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const w = 14 + rand() * 54;
+    const h = 36 + rand() * 140;
+    const shade = 24 + Math.floor(rand() * 38);
+    const warm = Math.floor(rand() * 10);
+
+    rCtx.fillStyle = `rgba(${shade + warm}, ${shade}, ${shade - 2}, ${0.24 + rand() * 0.34})`;
+    rCtx.beginPath();
+    rCtx.moveTo(x, y);
+    rCtx.lineTo(x + w * 0.55, y + h * 0.45);
+    rCtx.lineTo(x + w * 0.2, y + h);
+    rCtx.lineTo(x - w * 0.45, y + h * 0.72);
+    rCtx.closePath();
+    rCtx.fill();
+
+    const bv = 60 + Math.floor(rand() * 155);
+    bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
+    bCtx.beginPath();
+    bCtx.moveTo(x, y);
+    bCtx.lineTo(x + w * 0.55, y + h * 0.45);
+    bCtx.lineTo(x + w * 0.2, y + h);
+    bCtx.lineTo(x - w * 0.45, y + h * 0.72);
+    bCtx.closePath();
+    bCtx.fill();
+  }
+
+  // Fine rocky basalt mineral grit & ash grain
+  for (let i = 0; i < 6500; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const s = 1 + rand() * 3.2;
+    const v = 16 + Math.floor(rand() * 68);
+    rCtx.fillStyle = `rgba(${v + 4},${v},${v - 2},0.45)`;
+    rCtx.fillRect(x, y, s, s);
+    const bv = 35 + Math.floor(rand() * 210);
+    bCtx.fillStyle = `rgba(${bv},${bv},${bv},0.32)`;
+    bCtx.fillRect(x, y, s, s);
+  }
+
+  // Dramatic branching molten magma rivers & glowing lava fissures running down the cone!
+  const drawLavaVein = (startX, startY, steps, widthBase, depth) => {
+    let cx = startX;
+    let cy = startY;
+    const pts = [[cx, cy]];
+    for (let s = 0; s < steps; s++) {
+      cx += (rand() - 0.5) * 26;
+      cy += 11 + rand() * 16;
+      pts.push([cx, cy]);
+      if (depth === 0 && s > 2 && s % 4 === 0 && rand() > 0.35) {
+        drawLavaVein(cx, cy, Math.max(4, Math.floor(steps * 0.5)), widthBase * 0.55, 1);
+      }
+    }
+
+    const strokePath = (ctx, style, lw) => {
+      ctx.strokeStyle = style;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+      ctx.stroke();
+    };
+
+    // Deep recessed fissure groove in bump map
+    strokePath(bCtx, 'rgba(10,10,10,0.9)', widthBase * 2.1);
+    // Scorched crimson halo on albedo & emissive
+    strokePath(rCtx, 'rgba(95, 18, 4, 0.72)', widthBase * 2.2);
+    strokePath(rCtx, 'rgba(225, 68, 12, 0.9)', widthBase * 1.15);
+    strokePath(rCtx, 'rgba(255, 188, 64, 0.95)', widthBase * 0.48);
+
+    strokePath(eCtx, 'rgba(155, 22, 2, 0.72)', widthBase * 2.4);
+    strokePath(eCtx, 'rgba(255, 78, 10, 0.95)', widthBase * 1.25);
+    strokePath(eCtx, 'rgba(255, 225, 110, 1.0)', widthBase * 0.52);
+  };
+
+  for (let v = 0; v < 11; v++) {
+    drawLavaVein((v / 11) * size + rand() * 28, rand() * 90, 22 + Math.floor(rand() * 14), 3.6 + rand() * 3.8, 0);
+  }
+
+  // 2. Pure Churning Molten Lava Pool / Stream Texture (for crater & magma meshes)
+  const lavaCanvas = document.createElement('canvas');
+  lavaCanvas.width = size;
+  lavaCanvas.height = size;
+  const lCtx = lavaCanvas.getContext('2d');
+  lCtx.fillStyle = '#d93206';
+  lCtx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 240; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const rad = 10 + rand() * 44;
+    const g = lCtx.createRadialGradient(x, y, 2, x, y, rad);
+    if (i % 3 === 0) {
+      g.addColorStop(0, 'rgba(255, 240, 120, 0.95)');
+      g.addColorStop(0.55, 'rgba(255, 105, 16, 0.75)');
+      g.addColorStop(1, 'rgba(160, 24, 4, 0.0)');
+    } else {
+      g.addColorStop(0, 'rgba(28, 14, 12, 0.88)');
+      g.addColorStop(0.7, 'rgba(58, 18, 10, 0.5)');
+      g.addColorStop(1, 'rgba(120, 24, 6, 0.0)');
+    }
+    lCtx.fillStyle = g;
+    lCtx.beginPath();
+    lCtx.arc(x, y, rad, 0, Math.PI * 2);
+    lCtx.fill();
+  }
+
+  const wrapTex = (canvasEl, rx, ry, isColor) => {
+    const t = new THREE.CanvasTexture(canvasEl);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+
+  return {
+    rockMap: wrapTex(rockCanvas, 3, 2, true),
+    bumpMap: wrapTex(bumpCanvas, 3, 2, false),
+    lavaEmissiveMap: wrapTex(emissiveCanvas, 3, 2, true),
+    lavaFlowMap: wrapTex(lavaCanvas, 2, 2, true)
+  };
+}
+
 function createRockTexture(baseHex, accentHex, streakHex) {
-  const size = 128;
+  const size = 256;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 950; i++) {
-    ctx.fillStyle = i % 5 === 0 ? accentHex : i % 2 === 0 ? 'rgba(0,0,0,0.38)' : streakHex;
-    ctx.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 9, 2 + Math.random() * 6);
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = i % 5 === 0 ? accentHex : i % 2 === 0 ? 'rgba(0,0,0,0.42)' : streakHex;
+    ctx.fillRect(Math.random() * size, Math.random() * size, 1.5 + Math.random() * 7, 4 + Math.random() * 14);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -896,12 +1080,13 @@ function createSoftCircleTexture(innerColor, outerColor) {
   return tex;
 }
 
-const contactShadowTex = createSoftCircleTexture('rgba(2, 4, 5, 0.65)', 'rgba(2, 4, 5, 0.0)');
-const emberGlowTex = createSoftCircleTexture('rgba(255, 145, 45, 0.95)', 'rgba(255, 45, 10, 0.0)');
-const mistGlowTex = createSoftCircleTexture('rgba(170, 225, 220, 0.34)', 'rgba(130, 195, 190, 0.0)');
-const eerieFireflyTex = createSoftCircleTexture('rgba(185, 255, 130, 0.9)', 'rgba(90, 210, 80, 0.0)');
-const volcanicBasaltTex = createRockTexture('#181312', 'rgba(225, 68, 18, 0.55)', 'rgba(38, 30, 28, 0.55)');
-const darkBarkTex = createRockTexture('#261c15', 'rgba(42, 62, 34, 0.45)', 'rgba(14, 10, 8, 0.55)');
+const contactShadowTex = createSoftCircleTexture('rgba(2, 4, 5, 0.68)', 'rgba(2, 4, 5, 0.0)');
+const emberGlowTex = createSoftCircleTexture('rgba(255, 145, 45, 0.96)', 'rgba(255, 40, 8, 0.0)');
+const mistGlowTex = createSoftCircleTexture('rgba(165, 220, 215, 0.34)', 'rgba(110, 175, 170, 0.0)');
+const creepyGroundFogTex = createSoftCircleTexture('rgba(135, 180, 172, 0.22)', 'rgba(30, 58, 54, 0.0)');
+const eerieFireflyTex = createSoftCircleTexture('rgba(175, 255, 120, 0.92)', 'rgba(70, 195, 70, 0.0)');
+const VOLCANO_TEX = createVolcanoTextureSet();
+const darkBarkTex = createRockTexture('#241a14', 'rgba(34, 54, 28, 0.45)', 'rgba(12, 9, 7, 0.58)');
 
 function createContactShadow(radius) {
   const mesh = new THREE.Mesh(
@@ -919,19 +1104,21 @@ function createContactShadow(radius) {
 }
 
 /* ==========================================================================
-   SCARY HAUNTED SKY DOME & ATMOSPHERES
+   CURSED BLOOD-MOON STORM SKY DOME WITH ANIMATED THUNDERCLOUDS & LIGHTNING
    ========================================================================== */
 const skyUniforms = {
-  topColor: { value: new THREE.Color(0x04090c) },
-  midColor: { value: new THREE.Color(0x102320) },
-  bottomColor: { value: new THREE.Color(0x1e362e) },
-  groundFogColor: { value: new THREE.Color(0x0d1715) },
-  sunDir: { value: new THREE.Vector3(-0.5, 0.36, 0.52).normalize() },
-  sunColor: { value: new THREE.Color(0x9ac6d4) }
+  uTime: { value: 0 },
+  uLightning: { value: 0 },
+  topColor: { value: new THREE.Color(0x020508) },
+  midColor: { value: new THREE.Color(0x0b1817) },
+  bottomColor: { value: new THREE.Color(0x182b25) },
+  groundFogColor: { value: new THREE.Color(0x07100f) },
+  sunDir: { value: new THREE.Vector3(-0.48, 0.34, 0.54).normalize() },
+  sunColor: { value: new THREE.Color(0xc85c48) }
 };
 
 const skyDome = new THREE.Mesh(
-  new THREE.SphereGeometry(310, 22, 16),
+  new THREE.SphereGeometry(460, 26, 18),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -945,6 +1132,8 @@ const skyDome = new THREE.Mesh(
       }
     `,
     fragmentShader: `
+      uniform float uTime;
+      uniform float uLightning;
       uniform vec3 topColor;
       uniform vec3 midColor;
       uniform vec3 bottomColor;
@@ -961,9 +1150,22 @@ const skyDome = new THREE.Mesh(
         } else {
           col = mix(bottomColor, midColor, smoothstep(0.0, 0.24, h));
           col = mix(col, topColor, smoothstep(0.20, 0.78, h));
+
+          // Brooding rolling horror storm clouds
+          vec2 uv = dir.xz / (h + 0.26);
+          float c1 = sin(uv.x * 2.1 + uTime * 0.045) * cos(uv.y * 1.9 - uTime * 0.032);
+          float c2 = sin(uv.x * 4.7 - uTime * 0.07 + c1) * cos(uv.y * 4.2 + uTime * 0.05);
+          float cloudMask = smoothstep(0.08, 0.72, (c1 * 0.55 + c2 * 0.45) * 0.5 + 0.5) * smoothstep(0.02, 0.22, h);
+          col = mix(col, topColor * 0.42, cloudMask * 0.55);
+
+          // Eerie Blood-Moon / Lunar Halo peering through the clouds
           float sunAmt = max(dot(dir, normalize(sunDir)), 0.0);
-          col += sunColor * pow(sunAmt, 44.0) * 0.75;
-          col += sunColor * pow(sunAmt, 6.0) * 0.16;
+          col += sunColor * pow(sunAmt, 64.0) * 0.92;
+          col += sunColor * pow(sunAmt, 8.0) * 0.2;
+
+          // Blinding lightning sheet-flash illuminating the storm clouds!
+          float boltGlow = uLightning * (0.28 + cloudMask * 0.95) * smoothstep(0.0, 0.28, h);
+          col += vec3(0.68, 0.84, 1.0) * boltGlow;
         }
         gl_FragColor = vec4(col, 1.0);
       }
@@ -974,32 +1176,36 @@ scene.add(skyDome);
 
 const ATMOSPHERES = {
   haunted: {
-    top: 0x04090c, mid: 0x0f2220, bottom: 0x203830,
-    fog: 0x0d1a18, fogDensity: 0.0076,
-    sun: 0x9ac6da, sunInt: 1.55, sunPos: [-36, 46, 28],
-    hemiSky: 0x568286, hemiGround: 0x0e1913, hemiInt: 0.96,
-    lavaInt: 1.45, exposure: 1.06, storm: true
+    top: 0x020508, mid: 0x0a1717, bottom: 0x1a2e28,
+    fog: 0x081211, fogDensity: 0.0054,
+    sun: 0x8db8ce, sunInt: 1.42, sunPos: [-42, 48, 32],
+    sunGlow: 0xd45642,
+    hemiSky: 0x456e75, hemiGround: 0x0b1510, hemiInt: 0.88,
+    lavaInt: 2.0, exposure: 1.05, storm: true
   },
   volcanic: {
-    top: 0x07080e, mid: 0x3b110d, bottom: 0x9c2c10,
-    fog: 0x1d0d0b, fogDensity: 0.0068,
-    sun: 0xff6e38, sunInt: 1.75, sunPos: [-42, 26, -28],
-    hemiSky: 0xa64e34, hemiGround: 0x151013, hemiInt: 0.9,
-    lavaInt: 1.85, exposure: 1.1, storm: true
+    top: 0x06040a, mid: 0x380e0a, bottom: 0x99260d,
+    fog: 0x190908, fogDensity: 0.0052,
+    sun: 0xff6b36, sunInt: 1.72, sunPos: [-48, 28, -32],
+    sunGlow: 0xff4c18,
+    hemiSky: 0xa3482f, hemiGround: 0x140d10, hemiInt: 0.88,
+    lavaInt: 2.35, exposure: 1.08, storm: true
   },
   sunset: {
-    top: 0x141e38, mid: 0x9c381f, bottom: 0xe68c48,
-    fog: 0x331f1a, fogDensity: 0.0054,
-    sun: 0xffb366, sunInt: 2.15, sunPos: [-38, 36, 34],
-    hemiSky: 0xf0c9a8, hemiGround: 0x1c2d1f, hemiInt: 1.02,
-    lavaInt: 1.15, exposure: 1.1, storm: false
+    top: 0x121933, mid: 0x94331d, bottom: 0xe08442,
+    fog: 0x2e1a16, fogDensity: 0.0042,
+    sun: 0xffb062, sunInt: 2.1, sunPos: [-42, 36, 36],
+    sunGlow: 0xff9b4a,
+    hemiSky: 0xecc4a0, hemiGround: 0x1a2a1d, hemiInt: 0.98,
+    lavaInt: 1.35, exposure: 1.08, storm: true
   },
   noon: {
-    top: 0x1d68ad, mid: 0x62b4d4, bottom: 0xcbe6df,
-    fog: 0x72a8a5, fogDensity: 0.0038,
-    sun: 0xfff3d6, sunInt: 2.25, sunPos: [32, 54, 28],
-    hemiSky: 0xd4effa, hemiGround: 0x1f3d23, hemiInt: 1.0,
-    lavaInt: 0.65, exposure: 1.04, storm: false
+    top: 0x1c65a8, mid: 0x5fb0cf, bottom: 0xc4e2da,
+    fog: 0x6ea4a1, fogDensity: 0.0028,
+    sun: 0xfff3d6, sunInt: 2.22, sunPos: [36, 58, 30],
+    sunGlow: 0xfff0c4,
+    hemiSky: 0xd2edfa, hemiGround: 0x1f3b22, hemiInt: 0.98,
+    lavaInt: 0.85, exposure: 1.02, storm: false
   }
 };
 
@@ -1013,6 +1219,7 @@ function setAtmosphere(key) {
   skyUniforms.bottomColor.value.setHex(a.bottom);
   skyUniforms.groundFogColor.value.setHex(a.fog);
   skyUniforms.sunDir.value.set(a.sunPos[0], a.sunPos[1], a.sunPos[2]).normalize();
+  skyUniforms.sunColor.value.setHex(a.sunGlow || a.sun);
   scene.fog.color.setHex(a.fog);
   scene.fog.density = a.fogDensity;
   sunLight.color.setHex(a.sun);
@@ -1027,22 +1234,22 @@ function setAtmosphere(key) {
 }
 
 /* ==========================================================================
-   TERRAIN, DARK LAGOON & MASSIVE DENSE SCARY PREHISTORIC JUNGLE
+   TERRAIN (640m x 640m), DARK HAUNTED LAGOON & MASSIVE HORROR JUNGLE
    ========================================================================== */
 function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(420, 420, 100, 100);
+  const geo = new THREE.PlaneGeometry(640, 640, 120, 120);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  // Dark, moody, realistic prehistoric forest floor colors
-  const cMoss = new THREE.Color(0x1e4023);
-  const cDeepJungle = new THREE.Color(0x2d5428);
-  const cMudTrail = new THREE.Color(0x473a2b);
-  const cBank = new THREE.Color(0x524837);
-  const cRock = new THREE.Color(0x2d2925);
-  const cBasalt = new THREE.Color(0x161212);
-  const cMagma = new THREE.Color(0xd1380f);
+  // Dark, eerie, realistic horror forest floor colors
+  const cMoss = new THREE.Color(0x16331b);
+  const cDeepJungle = new THREE.Color(0x234721);
+  const cMudTrail = new THREE.Color(0x3b2f23);
+  const cBank = new THREE.Color(0x453c2e);
+  const cRock = new THREE.Color(0x25211f);
+  const cBasalt = new THREE.Color(0x131010);
+  const cMagma = new THREE.Color(0xe03c0e);
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -1052,22 +1259,22 @@ function buildTerrain() {
     pos.setY(i, y);
 
     const dVolc = Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z);
-    const n = 0.5 + 0.5 * Math.sin(x * 0.14) * Math.cos(z * 0.13);
-    const trailCurveX = -3.0 + Math.sin(z * 0.07) * 8.0;
-    const onTrail = Math.abs(x - trailCurveX) < 3.2 && z > -24 && z < 40 && y > WATER_LEVEL + 0.35;
+    const n = 0.5 + 0.5 * Math.sin(x * 0.11) * Math.cos(z * 0.11);
+    const trailCurveX = -3.0 + Math.sin(z * 0.055) * 11.0;
+    const onTrail = Math.abs(x - trailCurveX) < 3.6 && z > -42 && z < 64 && y > WATER_LEVEL + 0.35;
 
     if (y < WATER_LEVEL + 0.25) {
-      tmp.copy(cBank).lerp(cRock, 0.42);
-    } else if (dVolc < 38.0) {
-      const vt = THREE.MathUtils.clamp(1.0 - dVolc / 38.0, 0, 1);
-      const lavaCrack = Math.max(0, Math.sin(x * 0.45 + z * 0.35) * Math.cos(x * 0.28 - z * 0.42));
-      tmp.copy(cBasalt).lerp(cMagma, Math.pow(vt, 1.3) * (0.48 + lavaCrack * 0.52));
-    } else if (y > 6.5) {
-      tmp.copy(cRock).lerp(cBasalt, THREE.MathUtils.clamp((y - 6.5) / 14.0, 0, 1));
+      tmp.copy(cBank).lerp(cRock, 0.48);
+    } else if (dVolc < 50.0) {
+      const vt = THREE.MathUtils.clamp(1.0 - dVolc / 50.0, 0, 1);
+      const lavaCrack = Math.max(0, Math.sin(x * 0.42 + z * 0.32) * Math.cos(x * 0.26 - z * 0.4));
+      tmp.copy(cBasalt).lerp(cMagma, Math.pow(vt, 1.35) * (0.45 + lavaCrack * 0.55));
+    } else if (y > 7.5) {
+      tmp.copy(cRock).lerp(cBasalt, THREE.MathUtils.clamp((y - 7.5) / 16.0, 0, 1));
     } else {
       tmp.copy(cMoss).lerp(cDeepJungle, n);
-      if (onTrail) tmp.lerp(cMudTrail, 0.56);
-      if (y > 2.8) tmp.lerp(cRock, THREE.MathUtils.clamp((y - 2.8) / 4.2, 0, 0.72));
+      if (onTrail) tmp.lerp(cMudTrail, 0.58);
+      if (y > 3.2) tmp.lerp(cRock, THREE.MathUtils.clamp((y - 3.2) / 4.8, 0, 0.72));
     }
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
@@ -1084,13 +1291,13 @@ function buildTerrain() {
 
 const waterUniforms = {
   uTime: { value: 0 },
-  uDeepColor: { value: new THREE.Color(0x063542) },
-  uShallowColor: { value: new THREE.Color(0x157d84) },
-  uFoamColor: { value: new THREE.Color(0xa6e8ea) }
+  uDeepColor: { value: new THREE.Color(0x042833) },
+  uShallowColor: { value: new THREE.Color(0x0f636a) },
+  uFoamColor: { value: new THREE.Color(0x98d8dc) }
 };
 
 function buildWaterLagoon() {
-  const geo = new THREE.PlaneGeometry(140, 175, 28, 28);
+  const geo = new THREE.PlaneGeometry(210, 260, 32, 32);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     transparent: true,
@@ -1102,7 +1309,7 @@ function buildWaterLagoon() {
       void main() {
         vUv = uv;
         vec3 p = position;
-        float w = sin(p.x * 0.44 + uTime * 2.1) * 0.055 + cos(p.z * 0.50 - uTime * 1.75) * 0.055;
+        float w = sin(p.x * 0.38 + uTime * 2.1) * 0.055 + cos(p.z * 0.44 - uTime * 1.75) * 0.055;
         p.y += w;
         vWave = w;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -1116,16 +1323,16 @@ function buildWaterLagoon() {
       varying vec2 vUv;
       varying float vWave;
       void main() {
-        float r1 = sin(vUv.x * 62.0 + uTime * 2.4) * cos(vUv.y * 62.0 - uTime * 2.0);
+        float r1 = sin(vUv.x * 78.0 + uTime * 2.4) * cos(vUv.y * 78.0 - uTime * 2.0);
         vec3 col = mix(uDeepColor, uShallowColor, 0.5 + 0.5 * r1);
         float foam = smoothstep(0.05, 0.098, vWave + r1 * 0.03);
         col = mix(col, uFoamColor, foam * 0.45);
-        gl_FragColor = vec4(col, 0.86);
+        gl_FragColor = vec4(col, 0.88);
       }
     `
   });
   const water = new THREE.Mesh(geo, mat);
-  water.position.set(28.0, WATER_LEVEL, 18.0);
+  water.position.set(42.0, WATER_LEVEL, 28.0);
   scene.add(water);
 }
 
@@ -1411,9 +1618,9 @@ function buildTropicalUnderstory() {
 }
 
 /* ==========================================================================
-   ATMOSPHERIC PARTICLES (VOLCANIC EMBERS, WATERFALL MIST, EERIE FIREFLIES)
+   ATMOSPHERIC HORROR PARTICLES (VOLCANO EMBERS, WATERFALL MIST, GROUND FOG, SPORES)
    ========================================================================== */
-function createParticles(count, tex, size, initFn) {
+function createParticles(count, tex, size, initFn, additive = true, opacity = 1.0) {
   const geo = new THREE.BufferGeometry();
   const positions = new Float32Array(count * 3);
   const velocities = new Float32Array(count * 3);
@@ -1423,8 +1630,9 @@ function createParticles(count, tex, size, initFn) {
     map: tex,
     size,
     transparent: true,
+    opacity,
     depthWrite: false,
-    blending: THREE.AdditiveBlending
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
   });
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
@@ -1432,45 +1640,58 @@ function createParticles(count, tex, size, initFn) {
   return { pts, positions, velocities, count, initFn };
 }
 
-const embers = createParticles(64, emberGlowTex, 1.55, (i, p, v, first) => {
+const embers = createParticles(96, emberGlowTex, 1.85, (i, p, v, first) => {
   const a = Math.random() * Math.PI * 2;
-  const r = Math.random() * 6.5;
+  const r = Math.random() * 8.5;
   p[i * 3] = VOLCANO_POS.x + Math.cos(a) * r;
-  p[i * 3 + 1] = first ? 32.0 + Math.random() * 30.0 : 34.0 + Math.random() * 4.5;
+  p[i * 3 + 1] = first ? 38.0 + Math.random() * 38.0 : 40.0 + Math.random() * 5.0;
   p[i * 3 + 2] = VOLCANO_POS.z + Math.sin(a) * r;
-  v[i * 3] = (Math.random() - 0.5) * 2.4;
-  v[i * 3 + 1] = 3.6 + Math.random() * 4.4;
-  v[i * 3 + 2] = (Math.random() - 0.5) * 2.4;
+  v[i * 3] = (Math.random() - 0.5) * 3.2;
+  v[i * 3 + 1] = 4.0 + Math.random() * 5.2;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 3.2;
 });
 
-const mist = createParticles(36, mistGlowTex, 2.6, (i, p, v, first) => {
-  const wf = i % 2 === 0 ? { x: WF1_POS.x - 3.5, z: WF1_POS.z + 4.5 } : { x: WF2_POS.x - 4.5, z: WF2_POS.z };
-  p[i * 3] = wf.x + (Math.random() - 0.5) * 8.0;
-  p[i * 3 + 1] = first ? WATER_LEVEL + Math.random() * 3.8 : WATER_LEVEL + 0.1;
-  p[i * 3 + 2] = wf.z + (Math.random() - 0.5) * 8.0;
-  v[i * 3] = (Math.random() - 0.5) * 0.45;
-  v[i * 3 + 1] = 0.55 + Math.random() * 0.65;
-  v[i * 3 + 2] = (Math.random() - 0.5) * 0.45;
+const mist = createParticles(48, mistGlowTex, 3.0, (i, p, v, first) => {
+  const wf = i % 2 === 0 ? { x: WF1_POS.x - 4.0, z: WF1_POS.z + 5.0 } : { x: WF2_POS.x - 5.0, z: WF2_POS.z };
+  p[i * 3] = wf.x + (Math.random() - 0.5) * 10.0;
+  p[i * 3 + 1] = first ? WATER_LEVEL + Math.random() * 4.2 : WATER_LEVEL + 0.1;
+  p[i * 3 + 2] = wf.z + (Math.random() - 0.5) * 10.0;
+  v[i * 3] = (Math.random() - 0.5) * 0.5;
+  v[i * 3 + 1] = 0.6 + Math.random() * 0.7;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 0.5;
 });
 
-const eerieSpores = createParticles(58, eerieFireflyTex, 0.78, (i, p, v, first) => {
+const eerieSpores = createParticles(92, eerieFireflyTex, 0.88, (i, p, v, first) => {
   const a = Math.random() * Math.PI * 2;
-  const r = 5.0 + Math.random() * 58.0;
+  const r = 6.0 + Math.random() * 118.0;
   p[i * 3] = Math.cos(a) * r;
   p[i * 3 + 2] = Math.sin(a) * r;
   const gy = Math.max(WATER_LEVEL, getTerrainHeight(p[i * 3], p[i * 3 + 2]));
-  p[i * 3 + 1] = gy + (first ? 0.8 + Math.random() * 11.0 : 0.6 + Math.random() * 2.0);
-  v[i * 3] = (Math.random() - 0.5) * 0.75;
-  v[i * 3 + 1] = 0.22 + Math.random() * 0.42;
-  v[i * 3 + 2] = (Math.random() - 0.5) * 0.75;
+  p[i * 3 + 1] = gy + (first ? 0.8 + Math.random() * 13.0 : 0.6 + Math.random() * 2.2);
+  v[i * 3] = (Math.random() - 0.5) * 0.85;
+  v[i * 3 + 1] = 0.24 + Math.random() * 0.46;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 0.85;
 });
+
+// Creepy low-lying haunted mist clouds drifting slowly between the dark jungle trees
+const groundFogWisps = createParticles(85, creepyGroundFogTex, 18.0, (i, p, v, first) => {
+  const a = Math.random() * Math.PI * 2;
+  const r = 10.0 + Math.random() * 125.0;
+  p[i * 3] = Math.cos(a) * r;
+  p[i * 3 + 2] = Math.sin(a) * r;
+  const gy = Math.max(WATER_LEVEL, getTerrainHeight(p[i * 3], p[i * 3 + 2]));
+  p[i * 3 + 1] = gy + 2.4 + Math.random() * 3.8;
+  v[i * 3] = (0.35 + Math.random() * 0.55) * (Math.random() > 0.5 ? 1 : -1);
+  v[i * 3 + 1] = 0.0;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+}, false, 0.42);
 
 function updateParticles(dt) {
   for (let i = 0; i < embers.count; i++) {
     embers.positions[i * 3] += embers.velocities[i * 3] * dt;
     embers.positions[i * 3 + 1] += embers.velocities[i * 3 + 1] * dt;
     embers.positions[i * 3 + 2] += embers.velocities[i * 3 + 2] * dt;
-    if (embers.positions[i * 3 + 1] > 66.0) embers.initFn(i, embers.positions, embers.velocities, false);
+    if (embers.positions[i * 3 + 1] > 78.0) embers.initFn(i, embers.positions, embers.velocities, false);
   }
   embers.pts.geometry.attributes.position.needsUpdate = true;
 
@@ -1478,7 +1699,7 @@ function updateParticles(dt) {
     mist.positions[i * 3] += mist.velocities[i * 3] * dt;
     mist.positions[i * 3 + 1] += mist.velocities[i * 3 + 1] * dt;
     mist.positions[i * 3 + 2] += mist.velocities[i * 3 + 2] * dt;
-    if (mist.positions[i * 3 + 1] > WATER_LEVEL + 4.5) mist.initFn(i, mist.positions, mist.velocities, false);
+    if (mist.positions[i * 3 + 1] > WATER_LEVEL + 5.0) mist.initFn(i, mist.positions, mist.velocities, false);
   }
   mist.pts.geometry.attributes.position.needsUpdate = true;
 
@@ -1486,9 +1707,18 @@ function updateParticles(dt) {
     eerieSpores.positions[i * 3] += eerieSpores.velocities[i * 3] * dt;
     eerieSpores.positions[i * 3 + 1] += eerieSpores.velocities[i * 3 + 1] * dt;
     eerieSpores.positions[i * 3 + 2] += eerieSpores.velocities[i * 3 + 2] * dt;
-    if (eerieSpores.positions[i * 3 + 1] > 16.0) eerieSpores.initFn(i, eerieSpores.positions, eerieSpores.velocities, false);
+    if (eerieSpores.positions[i * 3 + 1] > 18.0) eerieSpores.initFn(i, eerieSpores.positions, eerieSpores.velocities, false);
   }
   eerieSpores.pts.geometry.attributes.position.needsUpdate = true;
+
+  for (let i = 0; i < groundFogWisps.count; i++) {
+    groundFogWisps.positions[i * 3] += groundFogWisps.velocities[i * 3] * dt;
+    groundFogWisps.positions[i * 3 + 2] += groundFogWisps.velocities[i * 3 + 2] * dt;
+    if (Math.hypot(groundFogWisps.positions[i * 3], groundFogWisps.positions[i * 3 + 2]) > 142.0) {
+      groundFogWisps.initFn(i, groundFogWisps.positions, groundFogWisps.velocities, false);
+    }
+  }
+  groundFogWisps.pts.geometry.attributes.position.needsUpdate = true;
 }
 
 /* ==========================================================================
@@ -1628,42 +1858,45 @@ function enhanceVolcanoMaterial(obj, m) {
     );
 
   if (isSmoke) {
-    if (m.color) m.color.multiplyScalar(0.42);
+    if (m.color) m.color.setHex(0x2b2422);
     if (m.emissive) {
-      m.emissive.setHex(0x1f0a04);
-      m.emissiveIntensity = 0.28;
+      m.emissive.setHex(0x4a1204);
+      m.emissiveIntensity = 0.55;
     }
     if (typeof m.roughness === 'number') m.roughness = 1.0;
     if (typeof m.metalness === 'number') m.metalness = 0.0;
     if (m.transparent && typeof m.opacity === 'number') {
-      m.opacity = Math.min(m.opacity, 0.72);
+      m.opacity = Math.min(m.opacity, 0.68);
     }
     TEX_SLOTS.forEach((slot) => { if (m[slot]) processTexture(m[slot], PROP_MAX_TEX_SIZE, false); });
   } else if (isLava) {
-    if (m.color) m.color.setHex(0xff5e12);
+    m.map = VOLCANO_TEX.lavaFlowMap;
+    if (m.color) m.color.setHex(0xff741e);
     if (m.emissive) {
-      m.emissive.setHex(0xff3808);
-      m.emissiveIntensity = 1.95;
+      m.emissive.setHex(0xff420a);
+      m.emissiveMap = VOLCANO_TEX.lavaFlowMap;
+      m.emissiveIntensity = 2.25;
+      volcanoLavaMaterials.push({ mat: m, base: 2.25, amp: 0.55 });
     }
-    if (typeof m.roughness === 'number') m.roughness = 0.3;
+    if (typeof m.roughness === 'number') m.roughness = 0.28;
     if (typeof m.metalness === 'number') m.metalness = 0.05;
-    TEX_SLOTS.forEach((slot) => { if (m[slot]) processTexture(m[slot], HERO_MAX_TEX_SIZE, false); });
   } else {
-    if (m.map) processTexture(m.map, HERO_MAX_TEX_SIZE, true);
-    TEX_SLOTS.forEach((slot) => {
-      if (slot !== 'map' && m[slot]) processTexture(m[slot], HERO_MAX_TEX_SIZE, false);
-    });
-    if (m.color) m.color.multiplyScalar(0.45);
-    if (typeof m.roughness === 'number') m.roughness = 0.94;
-    if (typeof m.metalness === 'number') m.metalness = 0.04;
-    if (m.emissiveMap && m.emissive) {
-      m.emissive.setHex(0xff4510);
-      m.emissiveIntensity = 1.65;
-    } else if (m.emissive) {
-      m.emissive.setHex(0x000000);
-      m.emissiveIntensity = 0.0;
+    // Crisp high-res volcanic basalt rock + craggy 3D bump relief + glowing magma cracks!
+    m.map = VOLCANO_TEX.rockMap;
+    m.bumpMap = VOLCANO_TEX.bumpMap;
+    m.bumpScale = 2.2;
+    m.normalMap = null;
+    if (m.color) m.color.setHex(0xd8cfc8);
+    if (typeof m.roughness === 'number') m.roughness = 0.9;
+    if (typeof m.metalness === 'number') m.metalness = 0.06;
+    if (m.emissive) {
+      m.emissive.setHex(0xff4b0c);
+      m.emissiveMap = VOLCANO_TEX.lavaEmissiveMap;
+      m.emissiveIntensity = 1.35;
+      volcanoLavaMaterials.push({ mat: m, base: 1.35, amp: 0.42 });
     }
   }
+  m.needsUpdate = true;
 }
 
 function computePrimaryBounds(rawScene, anchorToLargestMesh) {
@@ -1753,19 +1986,48 @@ function normalizeModelRoot(rawScene, targetHeight, landmarkStyle, maxTexSize = 
   );
 
   if (landmarkStyle === 'volcano') {
+    // Sculpted jagged basalt ridge base collar seamlessly grounding the volcano into the plateau
     const baseR = Math.max(size.x, size.z) * scale * 0.48;
-    const skirtGeo = new THREE.CylinderGeometry(baseR * 0.92, baseR * 1.28, 10.0, 22);
-    const skirtMat = new THREE.MeshLambertMaterial({ map: volcanicBasaltTex });
+    const skirtGeo = new THREE.CylinderGeometry(baseR * 0.86, baseR * 1.4, 12.0, 28, 5);
+    const sp = skirtGeo.attributes.position;
+    for (let i = 0; i < sp.count; i++) {
+      const vx = sp.getX(i);
+      const vy = sp.getY(i);
+      const vz = sp.getZ(i);
+      const ang = Math.atan2(vz, vx);
+      const crag = 1.0 + Math.sin(ang * 7.0) * 0.1 + Math.cos(ang * 13.0 + vy * 0.4) * 0.07;
+      sp.setX(i, vx * crag);
+      sp.setZ(i, vz * crag);
+    }
+    skirtGeo.computeVertexNormals();
+    const skirtMat = new THREE.MeshStandardMaterial({
+      map: VOLCANO_TEX.rockMap,
+      bumpMap: VOLCANO_TEX.bumpMap,
+      bumpScale: 2.0,
+      emissive: new THREE.Color(0xff440a),
+      emissiveMap: VOLCANO_TEX.lavaEmissiveMap,
+      emissiveIntensity: 1.05,
+      roughness: 0.92,
+      metalness: 0.05
+    });
+    volcanoLavaMaterials.push({ mat: skirtMat, base: 1.05, amp: 0.35 });
     const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-    skirt.position.set(0, -3.3, 0);
+    skirt.position.set(0, -3.2, 0);
     wrapper.add(skirt);
 
+    // Churning glowing molten magma caldera pool inside the crater
+    const craterMat = new THREE.MeshBasicMaterial({
+      map: VOLCANO_TEX.lavaFlowMap,
+      color: 0xff8c2b,
+      transparent: true,
+      opacity: 0.95
+    });
     const craterGlow = new THREE.Mesh(
-      new THREE.CircleGeometry(baseR * 0.17, 16),
-      new THREE.MeshBasicMaterial({ color: 0xff4c0e, transparent: true, opacity: 0.8 })
+      new THREE.CircleGeometry(baseR * 0.19, 20),
+      craterMat
     );
     craterGlow.rotation.x = -Math.PI / 2;
-    craterGlow.position.set(0, targetHeight * 0.78, 0);
+    craterGlow.position.set(0, targetHeight * 0.79, 0);
     wrapper.add(craterGlow);
   }
 
@@ -1811,26 +2073,42 @@ function scatterInstancedGLB(rawScene, spots, targetHeight, windAmp = 0.0, apply
   const group = new THREE.Group();
   if (!extracted.length || !spots.length) return group;
 
+  // Partition into 4 spatial quadrants so Three.js automatically frustum-culls off-screen trees!
+  const quadrants = [[], [], [], []];
+  for (let i = 0; i < spots.length; i++) {
+    const sp = spots[i];
+    const qIdx = (sp.x >= 0 ? 1 : 0) + (sp.z >= 0 ? 2 : 0);
+    quadrants[qIdx].push(sp);
+  }
+  const activeBuckets = spots.length >= 8 ? quadrants.filter((q) => q.length > 0) : [spots];
+
   const dummy = new THREE.Object3D();
   const finalMat = new THREE.Matrix4();
 
   extracted.forEach((part) => {
-    const inst = new THREE.InstancedMesh(part.geometry, part.material, spots.length);
-    inst.frustumCulled = false;
-    inst.castShadow = false;
-    inst.receiveShadow = false;
+    activeBuckets.forEach((bucket) => {
+      const inst = new THREE.InstancedMesh(part.geometry, part.material, bucket.length);
+      inst.castShadow = false;
+      inst.receiveShadow = false;
 
-    for (let i = 0; i < spots.length; i++) {
-      const sp = spots[i];
-      dummy.position.set(sp.x, sp.y - (sp.ySink || 0.15), sp.z);
-      dummy.rotation.set(sp.tiltX || 0, sp.rotY || 0, sp.tiltZ || 0);
-      dummy.scale.setScalar(sp.scale || 1.0);
-      dummy.updateMatrix();
-      finalMat.multiplyMatrices(dummy.matrix, part.localMatrix);
-      inst.setMatrixAt(i, finalMat);
-    }
-    inst.instanceMatrix.needsUpdate = true;
-    group.add(inst);
+      for (let i = 0; i < bucket.length; i++) {
+        const sp = bucket[i];
+        dummy.position.set(sp.x, sp.y - (sp.ySink || 0.15), sp.z);
+        dummy.rotation.set(sp.tiltX || 0, sp.rotY || 0, sp.tiltZ || 0);
+        dummy.scale.setScalar(sp.scale || 1.0);
+        dummy.updateMatrix();
+        finalMat.multiplyMatrices(dummy.matrix, part.localMatrix);
+        inst.setMatrixAt(i, finalMat);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      if (typeof inst.computeBoundingSphere === 'function') {
+        inst.computeBoundingSphere();
+        inst.frustumCulled = true;
+      } else {
+        inst.frustumCulled = false;
+      }
+      group.add(inst);
+    });
   });
 
   scene.add(group);
@@ -2346,9 +2624,9 @@ function updateEntities(dt) {
           let nx = inst.root.position.x + moveX * speed;
           let nz = inst.root.position.z + moveZ * speed;
           const dist = Math.hypot(nx, nz);
-          if (dist > 74.0) {
-            nx = (nx / dist) * 74.0;
-            nz = (nz / dist) * 74.0;
+          if (dist > 134.0) {
+            nx = (nx / dist) * 134.0;
+            nz = (nz / dist) * 134.0;
           }
           const safe = resolveStaticObstacleCollision(nx, nz, inst.bodyRadius || 2.8);
           const ny = Math.max(WATER_LEVEL - 0.05, getTerrainHeight(safe.x, safe.z));
@@ -2478,12 +2756,12 @@ function updateCamera(dt) {
     tmpCamForward.normalize();
     tmpCamRight.crossVectors(tmpCamForward, THREE.Object3D.DEFAULT_UP).normalize();
 
-    const glideSpeed = 28.0 * dt;
+    const glideSpeed = 32.0 * dt;
     const dx = (tmpCamRight.x * joystick.dx + tmpCamForward.x * (-joystick.dy)) * glideSpeed;
     const dz = (tmpCamRight.z * joystick.dx + tmpCamForward.z * (-joystick.dy)) * glideSpeed;
 
-    const nextTargetX = THREE.MathUtils.clamp(controls.target.x + dx, -76.0, 76.0);
-    const nextTargetZ = THREE.MathUtils.clamp(controls.target.z + dz, -76.0, 76.0);
+    const nextTargetX = THREE.MathUtils.clamp(controls.target.x + dx, -136.0, 136.0);
+    const nextTargetZ = THREE.MathUtils.clamp(controls.target.z + dz, -136.0, 136.0);
     const actualDx = nextTargetX - controls.target.x;
     const actualDz = nextTargetZ - controls.target.z;
 
@@ -2498,11 +2776,11 @@ function updateCamera(dt) {
     controls.target.y += dy;
     camera.position.y += dy;
   } else if (autoTour) {
-    tourTime += dt * 0.14;
-    const radius = 56.0 + Math.sin(tourTime * 0.65) * 7.0;
+    tourTime += dt * 0.13;
+    const radius = 78.0 + Math.sin(tourTime * 0.65) * 12.0;
     tmpTourCam.set(
       Math.sin(tourTime) * radius,
-      23.0 + Math.sin(tourTime * 1.15) * 4.0,
+      26.0 + Math.sin(tourTime * 1.15) * 4.5,
       Math.cos(tourTime) * radius
     );
     camera.position.lerp(tmpTourCam, Math.min(1, dt * 2.0));
@@ -2541,85 +2819,236 @@ function updateCamera(dt) {
 }
 
 /* ==========================================================================
-   TERRIFYING PREHISTORIC JUNGLE HORROR SOUND EFFECTS ENGINE (WEB AUDIO)
+   3D PROXIMITY SPATIAL HORROR SOUND ENGINE (UNIQUE VOICES FOR EVERY MONSTER,
+   PLANT, TREE, WATERFALL, VOLCANO + MULTI-FLASH LIGHTNING & ROLLING THUNDER)
    ========================================================================== */
 let audioCtx = null;
 let audioMaster = null;
+let audioCompressor = null;
 let sharedNoiseBuf = null;
-let audioEnabled = true; // Enabled by default — unlocks automatically on first touch!
-let nextAmbientMonsterTimer = 5.5;
+let whiteNoiseBuf = null;
+let demonDistortionCurve = null;
+let audioEnabled = true;
+
+// Continuous proximity-controlled ambient channel nodes
+const spatialBeds = {
+  volcanoGain: null, volcanoPanner: null,
+  waterfallGain: null, waterfallPanner: null,
+  plantRustleGain: null, plantCricketGain: null, plantPanner: null,
+  treeCreakGain: null, treePanner: null
+};
+
+// Independent staggered timers so EVERY character & plant vocalizes continuously!
+const speciesAudioTimers = {
+  trex: 2.2,
+  troll: 3.6,
+  dragon: 5.0,
+  orc: 6.2,
+  phoenix: 7.4,
+  flora: 2.9,
+  trees: 4.5
+};
+let spatialUpdateAcc = 0;
+
+const tmpAudioFwd = new THREE.Vector3();
+const tmpAudioRight = new THREE.Vector3();
+const tmpAudioDir = new THREE.Vector3();
+const tmpClosestPos = new THREE.Vector3();
+const tmpClosestPos2 = new THREE.Vector3();
+
+function makeDistortionCurve(amount = 65) {
+  const n = 256;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+  }
+  return curve;
+}
+
+function createStereoBus(volumeScale = 1.0, pan = 0.0) {
+  const g = audioCtx.createGain();
+  g.gain.value = THREE.MathUtils.clamp(volumeScale, 0.0, 1.35);
+  const dest = audioCompressor || audioMaster;
+  if (typeof audioCtx.createStereoPanner === 'function') {
+    const p = audioCtx.createStereoPanner();
+    p.pan.value = THREE.MathUtils.clamp(pan, -0.9, 0.9);
+    g.connect(p).connect(dest);
+  } else {
+    g.connect(dest);
+  }
+  return g;
+}
 
 function initAudio() {
   if (audioCtx) return;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   audioCtx = new AC();
+
   audioMaster = audioCtx.createGain();
-  audioMaster.gain.value = audioEnabled ? 0.72 : 0.0;
+  audioMaster.gain.value = audioEnabled ? 0.78 : 0.0;
   audioMaster.connect(audioCtx.destination);
 
-  // Build 3-second seamless pink/brown noise buffer for wind, thunder, lava, waterfall & roars
+  audioCompressor = audioCtx.createDynamicsCompressor();
+  audioCompressor.threshold.value = -14;
+  audioCompressor.knee.value = 18;
+  audioCompressor.ratio.value = 5;
+  audioCompressor.attack.value = 0.008;
+  audioCompressor.release.value = 0.18;
+  audioCompressor.connect(audioMaster);
+
+  demonDistortionCurve = makeDistortionCurve(70);
+
+  // Build 3-second seamless brown/pink noise + white noise buffers
   const bufSize = audioCtx.sampleRate * 3;
   sharedNoiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-  const data = sharedNoiseBuf.getChannelData(0);
+  whiteNoiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const bData = sharedNoiseBuf.getChannelData(0);
+  const wData = whiteNoiseBuf.getChannelData(0);
   let last = 0;
   for (let i = 0; i < bufSize; i++) {
     const white = Math.random() * 2 - 1;
-    data[i] = (last + 0.025 * white) / 1.025;
-    last = data[i];
-    data[i] *= 3.2;
+    wData[i] = white * 0.55;
+    bData[i] = (last + 0.025 * white) / 1.025;
+    last = bData[i];
+    bData[i] *= 3.3;
   }
 
-  // 1. Eerie Howling Jungle Storm Wind (LFO-modulated bandpass)
+  const connectBed = (node, initGain) => {
+    const g = audioCtx.createGain();
+    g.gain.value = initGain;
+    let panner = null;
+    if (typeof audioCtx.createStereoPanner === 'function') {
+      panner = audioCtx.createStereoPanner();
+      panner.pan.value = 0;
+      node.connect(g).connect(panner).connect(audioCompressor);
+    } else {
+      node.connect(g).connect(audioCompressor);
+    }
+    return { g, panner };
+  };
+
+  // 1. Constant Haunted Horror Storm Wind + Eerie Sub-Cello Drone
   const windSrc = audioCtx.createBufferSource();
   windSrc.buffer = sharedNoiseBuf;
   windSrc.loop = true;
   const windFilter = audioCtx.createBiquadFilter();
   windFilter.type = 'bandpass';
-  windFilter.frequency.value = 340;
-  windFilter.Q.value = 2.6;
+  windFilter.frequency.value = 320;
+  windFilter.Q.value = 2.8;
   const windLfo = audioCtx.createOscillator();
-  windLfo.frequency.value = 0.14;
+  windLfo.frequency.value = 0.13;
   const windLfoGain = audioCtx.createGain();
-  windLfoGain.gain.value = 170;
+  windLfoGain.gain.value = 185;
   windLfo.connect(windLfoGain).connect(windFilter.frequency);
   const windGain = audioCtx.createGain();
-  windGain.gain.value = 0.24;
-  windSrc.connect(windFilter).connect(windGain).connect(audioMaster);
+  windGain.gain.value = 0.18;
+  windSrc.connect(windFilter).connect(windGain).connect(audioCompressor);
   windSrc.start();
   windLfo.start();
 
-  // 2. Deep Subterranean Volcanic Rumble + Ominous Horror Drone
-  const rumbleSrc = audioCtx.createBufferSource();
-  rumbleSrc.buffer = sharedNoiseBuf;
-  rumbleSrc.loop = true;
-  const rumbleFilter = audioCtx.createBiquadFilter();
-  rumbleFilter.type = 'lowpass';
-  rumbleFilter.frequency.value = 95;
-  const rumbleGain = audioCtx.createGain();
-  rumbleGain.gain.value = 0.36;
-  rumbleSrc.connect(rumbleFilter).connect(rumbleGain).connect(audioMaster);
-  rumbleSrc.start();
-
-  const droneOsc = audioCtx.createOscillator();
-  droneOsc.type = 'triangle';
-  droneOsc.frequency.value = 46;
+  // Eerie horror low cello/abyss drone
+  const droneOsc1 = audioCtx.createOscillator();
+  const droneOsc2 = audioCtx.createOscillator();
+  droneOsc1.type = 'sawtooth';
+  droneOsc2.type = 'triangle';
+  droneOsc1.frequency.value = 41.2;
+  droneOsc2.frequency.value = 61.7; // ominous fifth/tritone tension
+  const droneFilter = audioCtx.createBiquadFilter();
+  droneFilter.type = 'lowpass';
+  droneFilter.frequency.value = 115;
   const droneGain = audioCtx.createGain();
-  droneGain.gain.value = 0.08;
-  droneOsc.connect(droneGain).connect(audioMaster);
-  droneOsc.start();
+  droneGain.gain.value = 0.075;
+  droneOsc1.connect(droneFilter);
+  droneOsc2.connect(droneFilter);
+  droneFilter.connect(droneGain).connect(audioCompressor);
+  droneOsc1.start();
+  droneOsc2.start();
 
-  // 3. Distant Jungle Waterfall Rush
+  // 2. Volcano Proximity Magma Rumble Bed (louder as you approach Volcano!)
+  const volcSrc = audioCtx.createBufferSource();
+  volcSrc.buffer = sharedNoiseBuf;
+  volcSrc.loop = true;
+  const volcFilter = audioCtx.createBiquadFilter();
+  volcFilter.type = 'lowpass';
+  volcFilter.frequency.value = 105;
+  volcSrc.connect(volcFilter);
+  const volcBed = connectBed(volcFilter, 0.16);
+  spatialBeds.volcanoGain = volcBed.g;
+  spatialBeds.volcanoPanner = volcBed.panner;
+  volcSrc.start();
+
+  // 3. Waterfall Proximity Rushing Cascade Bed (louder near Twin Falls / Lagoon Fall!)
   const wfSrc = audioCtx.createBufferSource();
-  wfSrc.buffer = sharedNoiseBuf;
+  wfSrc.buffer = whiteNoiseBuf;
   wfSrc.loop = true;
   const wfFilter = audioCtx.createBiquadFilter();
-  wfFilter.type = 'highpass';
-  wfFilter.frequency.value = 950;
-  const wfGain = audioCtx.createGain();
-  wfGain.gain.value = 0.08;
-  wfSrc.connect(wfFilter).connect(wfGain).connect(audioMaster);
+  wfFilter.type = 'bandpass';
+  wfFilter.frequency.value = 1150;
+  wfFilter.Q.value = 0.65;
+  wfSrc.connect(wfFilter);
+  const wfBed = connectBed(wfFilter, 0.08);
+  spatialBeds.waterfallGain = wfBed.g;
+  spatialBeds.waterfallPanner = wfBed.panner;
   wfSrc.start();
+
+  // 4. Plants & Red Ginger Proximity Bed: Whispering Rustling Leaves + Night Jungle Crickets!
+  const plantSrc = audioCtx.createBufferSource();
+  plantSrc.buffer = whiteNoiseBuf;
+  plantSrc.loop = true;
+  const plantFilter = audioCtx.createBiquadFilter();
+  plantFilter.type = 'bandpass';
+  plantFilter.frequency.value = 2650;
+  plantFilter.Q.value = 1.9;
+  const plantLfo = audioCtx.createOscillator();
+  plantLfo.frequency.value = 0.65;
+  const plantLfoGain = audioCtx.createGain();
+  plantLfoGain.gain.value = 620;
+  plantLfo.connect(plantLfoGain).connect(plantFilter.frequency);
+  plantSrc.connect(plantFilter);
+  const plantBed = connectBed(plantFilter, 0.06);
+  spatialBeds.plantRustleGain = plantBed.g;
+  spatialBeds.plantPanner = plantBed.panner;
+  plantSrc.start();
+  plantLfo.start();
+
+  // Nocturnal jungle crickets/spores chorus pulsing near Red Ginger & dark plants
+  const cricketOsc = audioCtx.createOscillator();
+  cricketOsc.type = 'sine';
+  cricketOsc.frequency.value = 4150;
+  const cricketPulse = audioCtx.createOscillator();
+  cricketPulse.frequency.value = 7.5;
+  const cricketMod = audioCtx.createGain();
+  cricketMod.gain.value = 0.5;
+  const cricketAmp = audioCtx.createGain();
+  cricketAmp.gain.value = 0.0;
+  cricketPulse.connect(cricketMod).connect(cricketAmp.gain);
+  const cricketOut = audioCtx.createGain();
+  cricketOut.gain.value = 0.012;
+  cricketOsc.connect(cricketAmp).connect(cricketOut);
+  if (spatialBeds.plantPanner) {
+    cricketOut.connect(spatialBeds.plantPanner);
+  } else {
+    cricketOut.connect(audioCompressor);
+  }
+  spatialBeds.plantCricketGain = cricketOut;
+  cricketOsc.start();
+  cricketPulse.start();
+
+  // 5. Dense Forest Canopy Swaying Wind Bed (louder near Pink/Ancient/Jungle trees!)
+  const treeSrc = audioCtx.createBufferSource();
+  treeSrc.buffer = sharedNoiseBuf;
+  treeSrc.loop = true;
+  const treeFilter = audioCtx.createBiquadFilter();
+  treeFilter.type = 'bandpass';
+  treeFilter.frequency.value = 620;
+  treeFilter.Q.value = 1.4;
+  treeSrc.connect(treeFilter);
+  const treeBed = connectBed(treeFilter, 0.06);
+  spatialBeds.treeCreakGain = treeBed.g;
+  spatialBeds.treePanner = treeBed.panner;
+  treeSrc.start();
 }
 
 function unlockAudioOnGesture() {
@@ -2640,28 +3069,124 @@ function setAudioEnabled(on) {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   }
   if (audioMaster && audioCtx) {
-    audioMaster.gain.setTargetAtTime(audioEnabled ? 0.72 : 0.0, audioCtx.currentTime, 0.2);
+    audioMaster.gain.setTargetAtTime(audioEnabled ? 0.78 : 0.0, audioCtx.currentTime, 0.2);
   }
 }
 
-function playThunderSound() {
-  if (!audioEnabled || !audioCtx || !sharedNoiseBuf || audioCtx.state !== 'running') return;
+function computeSpatialParams(worldPos, nearDist, farDist, minGain, maxGain) {
+  const dx = worldPos.x - camera.position.x;
+  const dy = worldPos.y - camera.position.y;
+  const dz = worldPos.z - camera.position.z;
+  const dist = Math.hypot(dx, dy, dz);
+
+  const norm = THREE.MathUtils.clamp(1.0 - (dist - nearDist) / Math.max(farDist - nearDist, 1.0), 0.0, 1.0);
+  const gain = minGain + (maxGain - minGain) * (norm * norm);
+
+  camera.getWorldDirection(tmpAudioFwd);
+  tmpAudioFwd.y = 0;
+  if (tmpAudioFwd.lengthSq() < 0.0001) tmpAudioFwd.set(0, 0, -1);
+  tmpAudioFwd.normalize();
+  tmpAudioRight.crossVectors(tmpAudioFwd, THREE.Object3D.DEFAULT_UP).normalize();
+
+  tmpAudioDir.set(dx, 0, dz);
+  const hLen = tmpAudioDir.length();
+  const pan = hLen > 0.5 ? THREE.MathUtils.clamp((tmpAudioDir.dot(tmpAudioRight) / hLen) * 0.85, -0.85, 0.85) : 0.0;
+  return { dist, gain, pan };
+}
+
+function findClosestSpot(spots, outVec) {
+  let bestDistSq = Infinity;
+  let found = false;
+  const cx = camera.position.x;
+  const cz = camera.position.z;
+  for (let i = 0; i < spots.length; i++) {
+    const s = spots[i];
+    const dx = s.x - cx;
+    const dz = s.z - cz;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      outVec.set(s.x, s.y ?? 2.0, s.z);
+      found = true;
+    }
+  }
+  return found ? Math.sqrt(bestDistSq) : 999;
+}
+
+function findClosestEntityPos(entityId, outVec) {
+  const ent = entities[entityId];
+  if (ent && ent.loaded && ent.instances && ent.instances.length) {
+    let bestSq = Infinity;
+    for (let i = 0; i < ent.instances.length; i++) {
+      const p = ent.instances[i].root.position;
+      const dSq = camera.position.distanceToSquared(p);
+      if (dSq < bestSq) {
+        bestSq = dSq;
+        outVec.copy(p);
+      }
+    }
+    return Math.sqrt(bestSq);
+  }
+  if (entityId === 'flora') return findClosestSpot(FLORA_PLACEMENTS, outVec);
+  if (entityId === 'trees') {
+    const d1 = findClosestSpot(PINK_TREE_SPOTS, outVec);
+    const d2 = findClosestSpot(JUNGLE_TREE_SPOTS, tmpClosestPos2);
+    if (d2 < d1) { outVec.copy(tmpClosestPos2); return d2; }
+    return d1;
+  }
+  if (entityId === 'volcano') {
+    outVec.set(VOLCANO_POS.x, 18.0, VOLCANO_POS.z);
+    return camera.position.distanceTo(outVec);
+  }
+  if (entityId === 'waterfalls') {
+    const d1 = Math.hypot(camera.position.x - WF1_POS.x, camera.position.z - WF1_POS.z);
+    const d2 = Math.hypot(camera.position.x - WF2_POS.x, camera.position.z - WF2_POS.z);
+    if (d1 <= d2) {
+      outVec.set(WF1_POS.x, 4.0, WF1_POS.z);
+      return d1;
+    }
+    outVec.set(WF2_POS.x, 4.0, WF2_POS.z);
+    return d2;
+  }
+  return 999;
+}
+
+function playThunderSound(intensity = 1.0, pan = 0.0) {
+  if (!audioEnabled || !audioCtx || !sharedNoiseBuf || !whiteNoiseBuf || audioCtx.state !== 'running') return;
   const now = audioCtx.currentTime;
-  const src = audioCtx.createBufferSource();
-  src.buffer = sharedNoiseBuf;
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(520, now);
-  filter.frequency.exponentialRampToValueAtTime(75, now + 2.4);
+  const bus = createStereoBus(intensity, pan);
 
-  const gain = audioCtx.createGain();
-  gain.gain.setValueAtTime(0.01, now);
-  gain.gain.linearRampToValueAtTime(0.85, now + 0.08);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 2.6);
+  // Layer 1: Sharp overhead electric lightning crack
+  const crack = audioCtx.createBufferSource();
+  crack.buffer = whiteNoiseBuf;
+  const crackBp = audioCtx.createBiquadFilter();
+  crackBp.type = 'bandpass';
+  crackBp.frequency.setValueAtTime(1400, now);
+  crackBp.frequency.exponentialRampToValueAtTime(180, now + 0.45);
+  const crackG = audioCtx.createGain();
+  crackG.gain.setValueAtTime(0.01, now);
+  crackG.gain.linearRampToValueAtTime(0.75, now + 0.03);
+  crackG.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+  crack.connect(crackBp).connect(crackG).connect(bus);
+  crack.start(now);
+  crack.stop(now + 0.6);
 
-  src.connect(filter).connect(gain).connect(audioMaster);
-  src.start(now);
-  src.stop(now + 2.7);
+  // Layer 2: Deep booming thunderclap rolling across the valley
+  const boom = audioCtx.createBufferSource();
+  boom.buffer = sharedNoiseBuf;
+  const boomLp = audioCtx.createBiquadFilter();
+  boomLp.type = 'lowpass';
+  boomLp.frequency.setValueAtTime(420, now + 0.05);
+  boomLp.frequency.exponentialRampToValueAtTime(62, now + 3.2);
+  const boomG = audioCtx.createGain();
+  boomG.gain.setValueAtTime(0.01, now);
+  boomG.gain.linearRampToValueAtTime(0.95, now + 0.14);
+  boomG.gain.linearRampToValueAtTime(0.55, now + 0.9);
+  boomG.gain.linearRampToValueAtTime(0.72, now + 1.35); // secondary mountain echo swell!
+  boomG.gain.exponentialRampToValueAtTime(0.001, now + 3.5);
+  boom.connect(boomLp).connect(boomG).connect(bus);
+  boom.start(now);
+  boom.stop(now + 3.6);
 }
 
 function playFootstepSound(isHeavy) {
@@ -2670,124 +3195,399 @@ function playFootstepSound(isHeavy) {
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(isHeavy ? 78 : 110, now);
-  osc.frequency.exponentialRampToValueAtTime(28, now + 0.18);
-  gain.gain.setValueAtTime(isHeavy ? 0.45 : 0.24, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-  osc.connect(gain).connect(audioMaster);
+  osc.frequency.setValueAtTime(isHeavy ? 82 : 118, now);
+  osc.frequency.exponentialRampToValueAtTime(26, now + 0.19);
+  gain.gain.setValueAtTime(isHeavy ? 0.5 : 0.28, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  osc.connect(gain).connect(audioCompressor || audioMaster);
   osc.start(now);
-  osc.stop(now + 0.22);
+  osc.stop(now + 0.24);
 }
 
-function playMonsterSound(entityId = 'trex', clipKind = 'roar', volumeScale = 1.0) {
+/* Distinct signature sounds for EVERY character, plant, tree & landmark! */
+function playMonsterSound(entityId = 'trex', clipKind = 'roar', volumeScale = 1.0, pan = 0.0) {
   if (!audioEnabled) return;
   initAudio();
   if (!audioCtx || audioCtx.state !== 'running') return;
 
   const now = audioCtx.currentTime;
-  const gMaster = audioCtx.createGain();
-  gMaster.gain.value = volumeScale;
-  gMaster.connect(audioMaster);
+  const bus = createStereoBus(volumeScale, pan);
 
-  if (entityId === 'dragon') {
-    // Fiery dragon flame-breath roar + piercing screech
+  if (entityId === 'trex') {
+    // T-REX: Iconic Jurassic earth-shaking sub-bellow + brassy vocal formant roar + guttural snarl
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const sub = audioCtx.createOscillator();
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    sub.type = 'sine';
+
+    osc1.frequency.setValueAtTime(145, now);
+    osc1.frequency.exponentialRampToValueAtTime(195, now + 0.22);
+    osc1.frequency.exponentialRampToValueAtTime(52, now + 1.65);
+
+    osc2.frequency.setValueAtTime(141, now);
+    osc2.frequency.exponentialRampToValueAtTime(188, now + 0.24);
+    osc2.frequency.exponentialRampToValueAtTime(48, now + 1.65);
+
+    sub.frequency.setValueAtTime(72, now);
+    sub.frequency.exponentialRampToValueAtTime(30, now + 1.7);
+
+    const formant = audioCtx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(420, now);
+    formant.frequency.exponentialRampToValueAtTime(840, now + 0.28);
+    formant.frequency.exponentialRampToValueAtTime(165, now + 1.6);
+    formant.Q.value = 1.8;
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.75, now + 0.16);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+
+    osc1.connect(formant);
+    osc2.connect(formant);
+    formant.connect(g).connect(bus);
+
+    const subG = audioCtx.createGain();
+    subG.gain.setValueAtTime(0.001, now);
+    subG.gain.linearRampToValueAtTime(0.45, now + 0.12);
+    subG.gain.exponentialRampToValueAtTime(0.001, now + 1.75);
+    sub.connect(subG).connect(bus);
+
     if (sharedNoiseBuf) {
-      const fire = audioCtx.createBufferSource();
-      fire.buffer = sharedNoiseBuf;
+      const snarl = audioCtx.createBufferSource();
+      snarl.buffer = sharedNoiseBuf;
       const bp = audioCtx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(900, now);
-      bp.frequency.exponentialRampToValueAtTime(260, now + 1.5);
+      bp.frequency.setValueAtTime(580, now);
+      bp.frequency.exponentialRampToValueAtTime(190, now + 1.5);
+      const sg = audioCtx.createGain();
+      sg.gain.setValueAtTime(0.001, now);
+      sg.gain.linearRampToValueAtTime(0.35, now + 0.18);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+      snarl.connect(bp).connect(sg).connect(bus);
+      snarl.start(now);
+      snarl.stop(now + 1.65);
+    }
+
+    osc1.start(now); osc2.start(now); sub.start(now);
+    osc1.stop(now + 1.85); osc2.stop(now + 1.85); sub.stop(now + 1.85);
+
+  } else if (entityId === 'dragon') {
+    // FIRE DRAGON: Blazing inferno flame-breath + metallic FM serrated reptilian shriek!
+    if (whiteNoiseBuf) {
+      const fire = audioCtx.createBufferSource();
+      fire.buffer = whiteNoiseBuf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1450, now);
+      bp.frequency.exponentialRampToValueAtTime(280, now + 1.65);
+      bp.Q.value = 0.85;
       const fg = audioCtx.createGain();
       fg.gain.setValueAtTime(0.01, now);
-      fg.gain.linearRampToValueAtTime(0.65, now + 0.15);
-      fg.gain.exponentialRampToValueAtTime(0.001, now + 1.65);
-      fire.connect(bp).connect(fg).connect(gMaster);
+      fg.gain.linearRampToValueAtTime(0.72, now + 0.14);
+      fg.gain.exponentialRampToValueAtTime(0.001, now + 1.75);
+      fire.connect(bp).connect(fg).connect(bus);
       fire.start(now);
-      fire.stop(now + 1.7);
+      fire.stop(now + 1.8);
     }
-    const osc = audioCtx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(115, now + 1.1);
+    const carrier = audioCtx.createOscillator();
+    const mod = audioCtx.createOscillator();
+    const modGain = audioCtx.createGain();
+    carrier.type = 'sawtooth';
+    mod.type = 'square';
+    carrier.frequency.setValueAtTime(590, now);
+    carrier.frequency.exponentialRampToValueAtTime(135, now + 1.25);
+    mod.frequency.setValueAtTime(44, now);
+    modGain.gain.value = 115;
+    mod.connect(modGain).connect(carrier.frequency);
+
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1850, now);
+    lp.frequency.exponentialRampToValueAtTime(340, now + 1.3);
+
     const og = audioCtx.createGain();
     og.gain.setValueAtTime(0.001, now);
-    og.gain.linearRampToValueAtTime(0.32, now + 0.1);
-    og.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
-    osc.connect(og).connect(gMaster);
-    osc.start(now);
-    osc.stop(now + 1.3);
+    og.gain.linearRampToValueAtTime(0.36, now + 0.08);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+
+    carrier.connect(lp).connect(og).connect(bus);
+    carrier.start(now); mod.start(now);
+    carrier.stop(now + 1.4); mod.stop(now + 1.4);
+
+  } else if (entityId === 'troll') {
+    // TROLL DEMON: Terrifying abyssal distorted demonic bellow + sinister low throat-rattle!
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const rattleLfo = audioCtx.createOscillator();
+    const rattleGain = audioCtx.createGain();
+
+    osc1.type = 'sawtooth';
+    osc2.type = 'square';
+    osc1.frequency.setValueAtTime(86, now);
+    osc1.frequency.exponentialRampToValueAtTime(31, now + 1.85);
+    osc2.frequency.setValueAtTime(93, now); // sinister dissonant horror beating!
+    osc2.frequency.exponentialRampToValueAtTime(24, now + 1.85);
+
+    rattleLfo.frequency.value = 18.5; // guttural demon throat rasp
+    rattleGain.gain.value = 22;
+    rattleLfo.connect(rattleGain).connect(osc1.frequency);
+
+    const shaper = audioCtx.createWaveShaper();
+    shaper.curve = demonDistortionCurve;
+
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(520, now);
+    lp.frequency.exponentialRampToValueAtTime(115, now + 1.85);
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.62, now + 0.16);
+    g.gain.linearRampToValueAtTime(0.42, now + 0.95);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.95);
+
+    osc1.connect(shaper);
+    osc2.connect(shaper);
+    shaper.connect(lp).connect(g).connect(bus);
+
+    osc1.start(now); osc2.start(now); rattleLfo.start(now);
+    osc1.stop(now + 2.0); osc2.stop(now + 2.0); rattleLfo.stop(now + 2.0);
+
+  } else if (entityId === 'orc') {
+    // ORC WARRIOR: Brutal tribal double war-grunt / aggressive battle bark + metallic blade clank!
+    for (let hit = 0; hit < 2; hit++) {
+      const t0 = now + hit * 0.34;
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(hit === 0 ? 225 : 260, t0);
+      osc.frequency.exponentialRampToValueAtTime(hit === 0 ? 115 : 88, t0 + 0.28);
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(540, t0);
+      bp.Q.value = 2.4;
+
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.62, t0 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+
+      osc.connect(bp).connect(g).connect(bus);
+      osc.start(t0);
+      osc.stop(t0 + 0.34);
+    }
+    // Metallic dark-axe clank accent
+    const clank = audioCtx.createOscillator();
+    clank.type = 'triangle';
+    clank.frequency.setValueAtTime(980, now + 0.08);
+    clank.frequency.exponentialRampToValueAtTime(420, now + 0.24);
+    const cg = audioCtx.createGain();
+    cg.gain.setValueAtTime(0.18, now + 0.08);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    clank.connect(cg).connect(bus);
+    clank.start(now + 0.08);
+    clank.stop(now + 0.28);
+
   } else if (entityId === 'phoenix') {
-    // Piercing eerie solar phoenix screech
+    // PHOENIX: Haunting ethereal soaring solar eagle-fire screech + shimmering vibrato + flame wing-whoosh!
     const osc = audioCtx.createOscillator();
+    const harm = audioCtx.createOscillator();
+    const vib = audioCtx.createOscillator();
+    const vibG = audioCtx.createGain();
+
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1350, now);
-    osc.frequency.exponentialRampToValueAtTime(720, now + 0.85);
+    harm.type = 'sine';
+    osc.frequency.setValueAtTime(1760, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.45);
+    osc.frequency.exponentialRampToValueAtTime(1260, now + 0.72);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 1.15);
+
+    harm.frequency.setValueAtTime(2640, now);
+    harm.frequency.exponentialRampToValueAtTime(1470, now + 0.45);
+    harm.frequency.exponentialRampToValueAtTime(1140, now + 1.15);
+
+    vib.frequency.value = 11.5;
+    vibG.gain.value = 42;
+    vib.connect(vibG).connect(osc.frequency);
+
     const og = audioCtx.createGain();
     og.gain.setValueAtTime(0.001, now);
     og.gain.linearRampToValueAtTime(0.32, now + 0.08);
-    og.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-    osc.connect(og).connect(gMaster);
-    osc.start(now);
-    osc.stop(now + 1.0);
-  } else {
-    // Deep terrifying T-Rex / Troll Demon / Orc guttural roar with sub-growl
-    const baseFreq = entityId === 'troll' ? 115 : entityId === 'orc' ? 160 : 138;
-    const osc1 = audioCtx.createOscillator();
-    const osc2 = audioCtx.createOscillator();
-    osc1.type = 'sawtooth';
-    osc2.type = 'square';
-    osc1.frequency.setValueAtTime(baseFreq, now);
-    osc1.frequency.exponentialRampToValueAtTime(baseFreq * 0.34, now + 1.45);
-    osc2.frequency.setValueAtTime(baseFreq * 0.52, now);
-    osc2.frequency.exponentialRampToValueAtTime(34, now + 1.5);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
 
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(760, now);
-    filter.frequency.exponentialRampToValueAtTime(140, now + 1.55);
+    osc.connect(og).connect(bus);
+    harm.connect(og);
 
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.55, now + 0.14);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+    if (whiteNoiseBuf) {
+      const whoosh = audioCtx.createBufferSource();
+      whoosh.buffer = whiteNoiseBuf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1900, now);
+      bp.frequency.exponentialRampToValueAtTime(650, now + 0.7);
+      const wg = audioCtx.createGain();
+      wg.gain.setValueAtTime(0.001, now);
+      wg.gain.linearRampToValueAtTime(0.28, now + 0.14);
+      wg.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+      whoosh.connect(bp).connect(wg).connect(bus);
+      whoosh.start(now);
+      whoosh.stop(now + 0.85);
+    }
 
-    osc1.connect(filter);
-    osc2.connect(filter);
-    filter.connect(gain).connect(gMaster);
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 1.65);
-    osc2.stop(now + 1.65);
+    osc.start(now); harm.start(now); vib.start(now);
+    osc.stop(now + 1.25); harm.stop(now + 1.25); vib.stop(now + 1.25);
+
+  } else if (entityId === 'flora') {
+    // RED GINGER PLANTS: Distinct eerie leafy rustle + creeping vine snap + mystical jungle spore chime!
+    if (whiteNoiseBuf) {
+      const rustle = audioCtx.createBufferSource();
+      rustle.buffer = whiteNoiseBuf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3400, now);
+      bp.frequency.exponentialRampToValueAtTime(1500, now + 0.85);
+      bp.Q.value = 2.4;
+      const rg = audioCtx.createGain();
+      rg.gain.setValueAtTime(0.001, now);
+      rg.gain.linearRampToValueAtTime(0.45, now + 0.15);
+      rg.gain.linearRampToValueAtTime(0.18, now + 0.45);
+      rg.gain.linearRampToValueAtTime(0.38, now + 0.65);
+      rg.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      rustle.connect(bp).connect(rg).connect(bus);
+      rustle.start(now);
+      rustle.stop(now + 1.1);
+    }
+    // Eerie nocturnal jungle plant spore shimmer
+    const chime = audioCtx.createOscillator();
+    chime.type = 'sine';
+    chime.frequency.setValueAtTime(680, now + 0.1);
+    chime.frequency.exponentialRampToValueAtTime(510, now + 0.75);
+    const cg = audioCtx.createGain();
+    cg.gain.setValueAtTime(0.001, now + 0.1);
+    cg.gain.linearRampToValueAtTime(0.12, now + 0.22);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    chime.connect(cg).connect(bus);
+    chime.start(now + 0.1);
+    chime.stop(now + 0.9);
+
+  } else if (entityId === 'trees' || entityId === 'pink_tree' || entityId === 'ancient_tree' || entityId === 'jungle_tree') {
+    // HAUNTED TREES: Spooky creaking ancient wood groan + wind sweeping through dark branches!
+    const creak = audioCtx.createOscillator();
+    creak.type = 'sawtooth';
+    creak.frequency.setValueAtTime(165, now);
+    creak.frequency.exponentialRampToValueAtTime(92, now + 0.55);
+    creak.frequency.exponentialRampToValueAtTime(132, now + 0.95);
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 390;
+    bp.Q.value = 5.0;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.24, now + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+    creak.connect(bp).connect(g).connect(bus);
+    creak.start(now);
+    creak.stop(now + 1.15);
+
+  } else if (entityId === 'volcano') {
+    // VOLCANO: Deep magma eruption burst + sizzling lava crackle
+    playThunderSound(volumeScale * 0.85, pan);
   }
 }
 
 function updateStormAndScaryAmbience(dt) {
   const atm = ATMOSPHERES[currentAtmosphereKey];
-  // Periodic storm lightning flashes + thunder claps in Haunted & Volcanic atmospheres
+
+  // 1. Frequent dramatic multi-flash lightning + rolling stereo thunder!
   if (atm && atm.storm) {
     nextLightningTimer -= dt;
     if (nextLightningTimer <= 0) {
-      nextLightningTimer = 9.0 + Math.random() * 11.0;
-      lightningFlash = 4.2;
-      screenShake = Math.max(screenShake, 0.25);
-      setTimeout(() => playThunderSound(), 320);
+      nextLightningTimer = currentAtmosphereKey === 'sunset'
+        ? 11.0 + Math.random() * 12.0
+        : 6.0 + Math.random() * 8.5;
+      lightningFlash = 4.6;
+      lightningSecondBolt = 0.24; // dramatic double-flicker bolt!
+      screenShake = Math.max(screenShake, 0.28);
+      const thunderPan = (Math.random() - 0.5) * 1.4;
+      setTimeout(() => playThunderSound(0.95, thunderPan), 260 + Math.floor(Math.random() * 320));
+    }
+  }
+  if (lightningSecondBolt > 0) {
+    lightningSecondBolt -= dt;
+    if (lightningSecondBolt <= 0) {
+      lightningFlash = Math.max(lightningFlash, 3.8);
     }
   }
   if (lightningFlash > 0.01) {
-    lightningLight.intensity = lightningFlash * (0.65 + Math.random() * 0.5);
-    lightningFlash = Math.max(0, lightningFlash - dt * 11.5);
+    const flicker = lightningFlash * (0.62 + Math.random() * 0.52);
+    lightningLight.intensity = flicker;
+    skyUniforms.uLightning.value = Math.min(1.0, flicker / 4.2);
+    lightningFlash = Math.max(0, lightningFlash - dt * 11.0);
   } else {
     lightningLight.intensity = 0;
+    skyUniforms.uLightning.value = 0;
   }
 
-  // Random eerie distant monster roars echoing through the dark jungle
-  nextAmbientMonsterTimer -= dt;
-  if (nextAmbientMonsterTimer <= 0) {
-    nextAmbientMonsterTimer = 8.5 + Math.random() * 9.5;
-    const pool = ['trex', 'troll', 'dragon', 'phoenix'];
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    playMonsterSound(pick, 'roar', 0.34);
+  // 2. Continuously update 3D proximity ambient beds (Volcano, Waterfalls, Plants, Trees)
+  spatialUpdateAcc += dt;
+  if (audioEnabled && audioCtx && audioCtx.state === 'running' && spatialUpdateAcc >= 0.1) {
+    spatialUpdateAcc = 0;
+    const now = audioCtx.currentTime;
+
+    if (spatialBeds.volcanoGain) {
+      findClosestEntityPos('volcano', tmpClosestPos);
+      const sp = computeSpatialParams(tmpClosestPos, 24.0, 155.0, 0.09, 0.92);
+      spatialBeds.volcanoGain.gain.setTargetAtTime(sp.gain, now, 0.18);
+      if (spatialBeds.volcanoPanner) spatialBeds.volcanoPanner.pan.setTargetAtTime(sp.pan, now, 0.18);
+    }
+    if (spatialBeds.waterfallGain) {
+      findClosestEntityPos('waterfalls', tmpClosestPos);
+      const sp = computeSpatialParams(tmpClosestPos, 12.0, 115.0, 0.04, 0.78);
+      spatialBeds.waterfallGain.gain.setTargetAtTime(sp.gain, now, 0.18);
+      if (spatialBeds.waterfallPanner) spatialBeds.waterfallPanner.pan.setTargetAtTime(sp.pan, now, 0.18);
+    }
+    if (spatialBeds.plantRustleGain) {
+      findClosestEntityPos('flora', tmpClosestPos);
+      const sp = computeSpatialParams(tmpClosestPos, 5.0, 48.0, 0.04, 0.62);
+      spatialBeds.plantRustleGain.gain.setTargetAtTime(sp.gain, now, 0.18);
+      if (spatialBeds.plantCricketGain) {
+        spatialBeds.plantCricketGain.gain.setTargetAtTime(0.008 + sp.gain * 0.065, now, 0.18);
+      }
+      if (spatialBeds.plantPanner) spatialBeds.plantPanner.pan.setTargetAtTime(sp.pan, now, 0.18);
+    }
+    if (spatialBeds.treeCreakGain) {
+      findClosestEntityPos('trees', tmpClosestPos);
+      const sp = computeSpatialParams(tmpClosestPos, 8.0, 52.0, 0.04, 0.44);
+      spatialBeds.treeCreakGain.gain.setTargetAtTime(sp.gain, now, 0.18);
+      if (spatialBeds.treePanner) spatialBeds.treePanner.pan.setTargetAtTime(sp.pan, now, 0.18);
+    }
+  }
+
+  // 3. Independent live 3D proximity vocalizations for EVERY character & plant species!
+  const speciesList = ['trex', 'troll', 'dragon', 'orc', 'phoenix', 'flora', 'trees'];
+  for (let i = 0; i < speciesList.length; i++) {
+    const id = speciesList[i];
+    const dCheck = findClosestEntityPos(id, tmpClosestPos);
+    const rateMult = dCheck < 26.0 ? 1.8 : 1.0; // Vocalize more intensely when camera gets close!
+    speciesAudioTimers[id] -= dt * rateMult;
+
+    if (speciesAudioTimers[id] <= 0) {
+      speciesAudioTimers[id] = (id === 'flora' || id === 'trees')
+        ? 5.5 + Math.random() * 5.5
+        : 6.5 + Math.random() * 7.5;
+
+      if (dCheck < 900 && audioEnabled && audioCtx && audioCtx.state === 'running') {
+        const nearD = (id === 'dragon' || id === 'phoenix') ? 22.0 : (id === 'flora' || id === 'trees') ? 6.0 : 12.0;
+        const farD = (id === 'dragon' || id === 'phoenix') ? 115.0 : (id === 'flora' || id === 'trees') ? 45.0 : 95.0;
+        const minG = (id === 'flora' || id === 'trees') ? 0.1 : 0.15;
+        const maxG = (id === 'flora' || id === 'trees') ? 0.85 : 1.05;
+        const sp = computeSpatialParams(tmpClosestPos, nearD, farD, minG, maxG);
+        playMonsterSound(id, 'roar', sp.gain, sp.pan);
+      }
+    }
   }
 }
 
@@ -2845,16 +3645,28 @@ window.DinoWorld = {
   },
   triggerRoar() {
     unlockAudioOnGesture();
-    const targetId = (focusedId === 'trex' || focusedId === 'dragon' || focusedId === 'orc' || focusedId === 'troll' || focusedId === 'phoenix')
-      ? focusedId
-      : 'trex';
+    let targetId = focusedId;
+    if (targetId === 'overview') {
+      // Automatically pick whichever monster is closest to the camera!
+      const candidates = ['trex', 'troll', 'orc', 'dragon', 'phoenix'];
+      let bestId = 'trex';
+      let bestD = Infinity;
+      for (let i = 0; i < candidates.length; i++) {
+        const d = findClosestEntityPos(candidates[i], tmpClosestPos);
+        if (d < bestD) {
+          bestD = d;
+          bestId = candidates[i];
+        }
+      }
+      targetId = bestId;
+    }
     const ent = entities[targetId];
     if (ent && ent.clipNames && ent.clipNames.length) {
       const roarClip = findClipByKeyword(ent.clipNames, ['roar', 'attack', 'fire', 'bite', 'shout']) || ent.clipNames[0];
       playEntityClip(targetId, roarClip, true);
     }
     screenShake = 0.65;
-    playMonsterSound(targetId, 'roar', 1.0);
+    playMonsterSound(targetId, 'roar', 1.1, 0.0);
   },
   setJoystickInput(dx, dy) {
     if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) unlockAudioOnGesture();
@@ -2923,7 +3735,16 @@ function animate() {
 
   waterUniforms.uTime.value = elapsed;
   windUniforms.uTime.value = elapsed;
-  lavaRimLight.intensity = baseLavaIntensity * (0.85 + Math.sin(elapsed * 4.8) * 0.25);
+  skyUniforms.uTime.value = elapsed;
+  const lavaPulse = 0.85 + Math.sin(elapsed * 4.2) * 0.25;
+  lavaRimLight.intensity = baseLavaIntensity * lavaPulse;
+  volcanoPointLight.intensity = (baseLavaIntensity * 3.4) * (0.86 + Math.sin(elapsed * 5.6) * 0.24);
+  VOLCANO_TEX.lavaFlowMap.offset.y -= dt * 0.085;
+  VOLCANO_TEX.lavaEmissiveMap.offset.y -= dt * 0.018;
+  for (let i = 0; i < volcanoLavaMaterials.length; i++) {
+    const entry = volcanoLavaMaterials[i];
+    entry.mat.emissiveIntensity = entry.base + Math.sin(elapsed * 3.4 + i) * entry.amp;
+  }
 
   updateStormAndScaryAmbience(dt);
 
@@ -2937,10 +3758,17 @@ function animate() {
         entry.accDt = 0;
       } else {
         const distSq = camPos.distanceToSquared(entry.getPosition());
-        const step = distSq > 7225 ? 3 : distSq > 2025 ? 2 : 1;
-        if ((frameCounter + i) % step === 0) {
-          entry.mixer.update(entry.accDt);
-          entry.accDt = 0;
+        if (distSq > 22500) { // > 150m away: ultra-lightweight skip
+          if ((frameCounter + i) % 6 === 0) {
+            entry.mixer.update(entry.accDt);
+            entry.accDt = 0;
+          }
+        } else {
+          const step = distSq > 7225 ? 3 : distSq > 2025 ? 2 : 1;
+          if ((frameCounter + i) % step === 0) {
+            entry.mixer.update(entry.accDt);
+            entry.accDt = 0;
+          }
         }
       }
     }
