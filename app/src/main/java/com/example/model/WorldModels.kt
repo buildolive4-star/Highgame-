@@ -7,6 +7,7 @@ import com.example.ui.theme.LavaEmber
 import com.example.ui.theme.MoltenAmber
 import com.example.ui.theme.MoltenGold
 import com.example.ui.theme.PhoenixCrimson
+import com.example.ui.theme.StoneMuted
 
 enum class EntityCategory {
     OVERVIEW,
@@ -133,6 +134,41 @@ object WorldCatalog {
             id = "flora",
             title = "Red Ginger",
             subtitle = "Swaying Grove",
+            category = EntityCategory.FLORA,
+            accent = FernEmerald
+        ),
+        WorldEntity(
+            id = "ancient_tree",
+            title = "World Tree",
+            subtitle = "Ancient Sacred Tree",
+            category = EntityCategory.FLORA,
+            accent = FernEmerald
+        ),
+        WorldEntity(
+            id = "pink_tree",
+            title = "Pink Blossom",
+            subtitle = "Wind-Blown Tree",
+            category = EntityCategory.FLORA,
+            accent = PhoenixCrimson
+        ),
+        WorldEntity(
+            id = "jungle_tree",
+            title = "Jungle Tree",
+            subtitle = "Canopy Tree",
+            category = EntityCategory.FLORA,
+            accent = FernEmerald
+        ),
+        WorldEntity(
+            id = "rock_pile",
+            title = "Rock Piles",
+            subtitle = "Basalt Boulders",
+            category = EntityCategory.LANDMARK,
+            accent = StoneMuted
+        ),
+        WorldEntity(
+            id = "yard_grass",
+            title = "Jungle Grass",
+            subtitle = "Lush Ground Cover",
             category = EntityCategory.FLORA,
             accent = FernEmerald
         )

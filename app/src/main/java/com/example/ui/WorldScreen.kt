@@ -637,6 +637,7 @@ private fun iconForEntity(id: String): ImageVector = when (id) {
     "phoenix" -> Icons.Default.Flight
     "volcano" -> Icons.Default.FilterHdr
     "waterfall_leveled", "waterfall_animated" -> Icons.Default.Water
-    "flora" -> Icons.Default.Forest
+    "flora", "ancient_tree", "pink_tree", "jungle_tree", "yard_grass" -> Icons.Default.Forest
+    "rock_pile" -> Icons.Default.FilterHdr
     else -> Icons.Default.AutoAwesome
 }
