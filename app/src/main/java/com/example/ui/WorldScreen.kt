@@ -633,6 +633,7 @@ private fun iconForEntity(id: String): ImageVector = when (id) {
     "overview" -> Icons.Default.Public
     "trex" -> Icons.Default.Pets
     "dragon" -> Icons.Default.LocalFireDepartment
+    "troll" -> Icons.Default.Whatshot
     "orc" -> Icons.Default.DirectionsWalk
     "phoenix" -> Icons.Default.Flight
     "volcano" -> Icons.Default.FilterHdr

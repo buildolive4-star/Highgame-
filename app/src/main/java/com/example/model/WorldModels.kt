@@ -28,10 +28,10 @@ data class WorldEntity(
 )
 
 enum class AtmospherePreset(val id: String, val label: String) {
-    SUNSET("sunset", "Golden Sunset"),
-    NOON("noon", "Jurassic Noon"),
-    VOLCANIC("volcanic", "Volcanic Dusk"),
-    DAWN("dawn", "Misty Dawn")
+    HAUNTED("haunted", "Dark Jungle"),
+    VOLCANIC("volcanic", "Volcanic Hell"),
+    SUNSET("sunset", "Blood Sunset"),
+    NOON("noon", "Jurassic Noon")
 }
 
 enum class ModelLoadStatus {
@@ -50,13 +50,13 @@ data class EntityRuntimeState(
 data class WorldUiState(
     val worldReady: Boolean = false,
     val loadedCount: Int = 0,
-    val totalModels: Int = 13,
+    val totalModels: Int = 14,
     val focusedEntityId: String = "overview",
-    val atmosphere: AtmospherePreset = AtmospherePreset.SUNSET,
+    val atmosphere: AtmospherePreset = AtmospherePreset.HAUNTED,
     val isPaused: Boolean = false,
     val playbackSpeed: Float = 1.0f,
     val isAutoTour: Boolean = false,
-    val isAudioEnabled: Boolean = false,
+    val isAudioEnabled: Boolean = true,
     val isHudVisible: Boolean = true,
     val isHdMode: Boolean = false,
     val entityStates: Map<String, EntityRuntimeState> = emptyMap(),
@@ -90,6 +90,15 @@ object WorldCatalog {
             subtitle = "5-Dragon Flight",
             category = EntityCategory.FLYER,
             accent = LavaEmber,
+            supportsRoamToggle = true
+        ),
+        WorldEntity(
+            id = "troll",
+            title = "Troll Demon",
+            subtitle = "2-Brute Pack",
+            category = EntityCategory.CREATURE,
+            accent = LavaEmber,
+            walkable = true,
             supportsRoamToggle = true
         ),
         WorldEntity(
