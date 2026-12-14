@@ -187,8 +187,10 @@ fun WorldScreen(
                     .widthIn(max = 760.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Virtual Joystick + Roar Trigger when controlling creatures
-                if (focusedEntity.walkable || focusedEntity.category == EntityCategory.FLYER) {
+                // Virtual Hand-Movement Joystick (Valley Free-Roam + Walkable Creatures) & Roar Action
+                val showJoystick = uiState.focusedEntityId == "overview" || focusedEntity.walkable
+                val showRoar = uiState.focusedEntityId == "overview" || focusedEntity.walkable || focusedEntity.category == EntityCategory.FLYER
+                if (showJoystick || showRoar) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -196,41 +198,51 @@ fun WorldScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        if (focusedEntity.walkable) {
-                            VirtualJoystick(
-                                accentColor = focusedEntity.accent,
-                                size = 96.dp,
-                                onMove = viewModel::sendJoystick
-                            )
+                        if (showJoystick) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                VirtualJoystick(
+                                    accentColor = focusedEntity.accent,
+                                    size = 98.dp,
+                                    onMove = viewModel::sendJoystick
+                                )
+                                Text(
+                                    text = if (uiState.focusedEntityId == "overview") "Move Valley" else "Walk ${focusedEntity.title}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ParchmentCream.copy(alpha = 0.85f),
+                                    modifier = Modifier.padding(top = 3.dp)
+                                )
+                            }
                         } else {
                             Spacer(Modifier.width(1.dp))
                         }
 
-                        Surface(
-                            onClick = viewModel::triggerRoar,
-                            shape = CircleShape,
-                            color = LavaEmber,
-                            shadowElevation = 4.dp,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("roar_action_button")
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        if (showRoar) {
+                            Surface(
+                                onClick = viewModel::triggerRoar,
+                                shape = CircleShape,
+                                color = LavaEmber,
+                                shadowElevation = 4.dp,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("roar_action_button")
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Whatshot,
-                                    contentDescription = stringResource(R.string.hud_roar_action),
-                                    tint = ParchmentCream,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = stringResource(R.string.hud_roar_action),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = ParchmentCream
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Whatshot,
+                                        contentDescription = stringResource(R.string.hud_roar_action),
+                                        tint = ParchmentCream,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = stringResource(R.string.hud_roar_action),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = ParchmentCream
+                                    )
+                                }
                             }
                         }
                     }

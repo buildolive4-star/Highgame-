@@ -32,208 +32,227 @@ function notifyReady() {
 }
 
 /* ==========================================================================
-   TIGHT, CINEMATIC DIORAMA LAYOUT (All 8 models framed in one epic valley!)
+   GRAND EXPANDED PREHISTORIC VALLEY SPECS (320m x 320m Open World)
    ========================================================================== */
+const WATER_LEVEL = -0.55;
+const VOLCANO_POS = { x: -44.0, z: -42.0 };
+const WF1_POS = { x: 31.0, z: -27.0 };
+const WF2_POS = { x: 42.0, z: 2.0 };
+
 const MODEL_SPECS = [
   {
     id: 'trex',
     name: 'T-Rex',
     url: 'https://appassets.androidplatform.net/assets/models/trex.glb',
-    targetHeight: 6.4,
+    targetHeight: 7.0,
     kind: 'character',
     walkable: true,
-    home: { x: -2.6, z: 3.4 },
-    patrolCenter: { x: -2.2, z: 3.8 },
-    patrolRadiusX: 5.5,
-    patrolRadiusZ: 4.0,
-    patrolSpeed: 0.22,
-    walkSpeed: 4.5,
-    runSpeed: 8.2,
-    defaultRoam: false, // Hero pose right in center foreground; user can walk or toggle Roam!
-    initialYaw: 0.45,
-    preferredClip: 'Idle',
-    cameraOffset: new THREE.Vector3(7.5, 3.6, 8.8),
-    targetYOffset: 2.9,
-    shadowRadius: 3.4
+    home: { x: -6.5, z: 7.5 },
+    patrolCenter: { x: -5.0, z: 6.0 },
+    patrolRadiusX: 14.0,
+    patrolRadiusZ: 10.5,
+    patrolSpeed: 0.16,
+    walkSpeed: 6.2,
+    runSpeed: 11.5,
+    defaultRoam: true,
+    initialYaw: 0.4,
+    preferredClip: 'Walk',
+    cameraOffset: new THREE.Vector3(10.5, 4.8, 12.0),
+    targetYOffset: 3.2,
+    shadowRadius: 3.8
   },
   {
     id: 'volcano',
     name: 'Erupting Volcano',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228373/volcano_erupting_animated.glb',
-    targetHeight: 22.0,
+    targetHeight: 36.0,
     kind: 'landmark',
+    landmarkStyle: 'volcano',
     walkable: false,
-    home: { x: -15.5, z: -15.0 },
-    ySink: 1.5,
-    rotationY: 0.55,
-    cameraOffset: new THREE.Vector3(16.0, 10.5, 18.0),
-    targetYOffset: 8.8
+    home: { x: VOLCANO_POS.x, z: VOLCANO_POS.z },
+    ySink: 2.8,
+    rotationY: 0.52,
+    cameraOffset: new THREE.Vector3(34.0, 18.0, 38.0),
+    targetYOffset: 13.5
   },
   {
     id: 'dragon',
     name: 'Fire Dragon',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797192581/dragon_with_fire.glb',
-    targetHeight: 7.4,
+    targetHeight: 9.2,
     kind: 'flyer',
     walkable: false,
-    home: { x: -4.0, z: -6.0 },
-    orbitCenter: { x: -3.5, z: -4.5 },
-    orbitRadiusX: 11.5,
-    orbitRadiusZ: 8.2,
-    orbitAltitude: 9.8,
-    orbitSpeed: 0.32,
+    home: { x: -16.0, z: -18.0 },
+    orbitCenter: { x: -14.0, z: -14.0 },
+    orbitRadiusX: 28.0,
+    orbitRadiusZ: 21.0,
+    orbitAltitude: 18.5,
+    orbitSpeed: 0.25,
     defaultRoam: true,
     preferredClip: 'fly',
-    cameraOffset: new THREE.Vector3(9.0, 3.4, 9.8),
-    targetYOffset: 2.8
+    cameraOffset: new THREE.Vector3(13.0, 4.8, 14.0),
+    targetYOffset: 3.5
   },
   {
     id: 'orc',
     name: 'Orc Demon',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228281/orc_warrior_rigged_animated.glb',
-    targetHeight: 3.4,
+    targetHeight: 3.8,
     kind: 'character',
     walkable: true,
-    home: { x: 4.4, z: 5.2 },
-    patrolCenter: { x: 4.5, z: 5.4 },
-    patrolRadiusX: 3.8,
-    patrolRadiusZ: 2.8,
-    patrolSpeed: 0.34,
-    walkSpeed: 3.8,
-    runSpeed: 6.6,
+    home: { x: 8.5, z: 11.5 },
+    patrolCenter: { x: 8.0, z: 10.0 },
+    patrolRadiusX: 10.0,
+    patrolRadiusZ: 8.5,
+    patrolSpeed: 0.24,
+    walkSpeed: 5.2,
+    runSpeed: 9.2,
     defaultRoam: true,
-    initialYaw: -0.55,
+    initialYaw: -0.6,
     preferredClip: 'walk',
-    cameraOffset: new THREE.Vector3(4.8, 2.5, 5.4),
-    targetYOffset: 1.7,
-    shadowRadius: 1.7
+    cameraOffset: new THREE.Vector3(6.2, 3.0, 7.2),
+    targetYOffset: 1.9,
+    shadowRadius: 1.9
   },
   {
     id: 'phoenix',
     name: 'Phoenix',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228597/phoenix_rigged_animated.glb',
-    targetHeight: 3.4,
+    targetHeight: 4.2,
     kind: 'flyer',
     walkable: false,
-    home: { x: 8.5, z: -3.5 },
-    orbitCenter: { x: 8.5, z: -3.5 },
-    orbitRadiusX: 8.2,
-    orbitRadiusZ: 6.4,
-    orbitAltitude: 8.4,
-    orbitSpeed: 0.44,
+    home: { x: 22.0, z: -10.0 },
+    orbitCenter: { x: 21.0, z: -10.0 },
+    orbitRadiusX: 18.0,
+    orbitRadiusZ: 14.0,
+    orbitAltitude: 13.5,
+    orbitSpeed: 0.36,
     defaultRoam: true,
     preferredClip: 'fly',
-    cameraOffset: new THREE.Vector3(5.6, 2.2, 6.2),
-    targetYOffset: 1.5
+    cameraOffset: new THREE.Vector3(7.5, 2.8, 8.2),
+    targetYOffset: 1.8
   },
   {
     id: 'waterfall_leveled',
     name: 'Twin Falls',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228438/waterfall_realistic_leveled.glb',
-    targetHeight: 13.5,
+    targetHeight: 18.0,
     kind: 'landmark',
+    landmarkStyle: 'waterfall',
     walkable: false,
-    home: { x: 13.5, z: -12.5 },
-    ySink: 1.0,
+    home: { x: WF1_POS.x, z: WF1_POS.z },
+    ySink: 1.2,
     rotationY: -0.68,
-    cameraOffset: new THREE.Vector3(-10.5, 6.2, 12.0),
-    targetYOffset: 5.2
+    cameraOffset: new THREE.Vector3(-18.0, 9.5, 21.0),
+    targetYOffset: 7.0
   },
   {
     id: 'waterfall_animated',
     name: 'Lagoon Fall',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228666/waterfall_animated.glb',
-    targetHeight: 11.5,
+    targetHeight: 15.5,
     kind: 'landmark',
+    landmarkStyle: 'waterfall',
     walkable: false,
-    home: { x: 18.0, z: -0.5 },
-    ySink: 0.9,
-    rotationY: -1.65,
-    cameraOffset: new THREE.Vector3(-11.5, 5.5, 7.5),
-    targetYOffset: 4.5
+    home: { x: WF2_POS.x, z: WF2_POS.z },
+    ySink: 1.0,
+    rotationY: -1.68,
+    cameraOffset: new THREE.Vector3(-18.5, 8.5, 13.5),
+    targetYOffset: 6.2
   },
   {
     id: 'flora',
     name: 'Red Ginger',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228184/red_ginger_plant_rigged_animated.glb',
-    targetHeight: 3.0,
+    targetHeight: 3.4,
     kind: 'flora',
     walkable: false,
-    home: { x: 7.4, z: 3.4 },
-    cameraOffset: new THREE.Vector3(-5.8, 3.0, 6.6),
-    targetYOffset: 1.6
+    home: { x: 13.5, z: 6.0 },
+    cameraOffset: new THREE.Vector3(-7.0, 3.6, 8.2),
+    targetYOffset: 1.8
   }
 ];
 
-// 4 hero animated red ginger plants framed around the clearing (keeps skinning ultra fast!)
+// 6 animated Red Ginger hero clusters placed around trails, lagoon banks, and clearings
 const FLORA_PLACEMENTS = [
-  { x: 7.6, z: 3.8, scale: 1.12, rot: 0.3 },
-  { x: -8.6, z: 5.4, scale: 1.18, rot: 2.1 },
-  { x: 8.8, z: -6.8, scale: 1.02, rot: 3.7 },
-  { x: -7.8, z: -4.2, scale: 0.96, rot: 1.2 }
+  { x: 13.5, z: 6.0, scale: 1.15, rot: 0.3 },
+  { x: -16.0, z: 10.5, scale: 1.22, rot: 2.1 },
+  { x: 14.5, z: -16.5, scale: 1.08, rot: 3.7 },
+  { x: -15.5, z: -8.5, scale: 1.02, rot: 1.2 },
+  { x: 2.5, z: 22.0, scale: 1.18, rot: 4.5 },
+  { x: 25.0, z: 14.5, scale: 1.12, rot: 2.8 }
 ];
 
 /* ==========================================================================
-   SCULPTED AMPHITHEATER TERRAIN HEIGHT FUNCTION
+   GRAND 320m x 320m PREHISTORIC VALLEY TERRAIN HEIGHT FUNCTION
    ========================================================================== */
-const WATER_LEVEL = -0.45;
-
 function getTerrainHeight(x, z) {
+  // Natural rolling prehistoric valley hills
   let h =
-    Math.sin(x * 0.08) * Math.cos(z * 0.08) * 0.7 +
-    Math.sin(x * 0.19 + z * 0.14) * 0.22;
+    Math.sin(x * 0.042) * Math.cos(z * 0.042) * 1.45 +
+    Math.sin(x * 0.11 + z * 0.085) * 0.42 +
+    Math.cos(x * 0.025 - z * 0.03) * 0.85;
 
-  // Smooth flat clearing for T-Rex & Orc Demon
-  const dClear = Math.hypot(x - 0.5, z - 4.2);
-  h *= THREE.MathUtils.smoothstep(dClear, 3.5, 11.5);
+  // Wide lush flat central dinosaur meadow (radius ~22m)
+  const dMeadow = Math.hypot(x + 2.0, z - 6.0);
+  const meadowBlend = THREE.MathUtils.smoothstep(dMeadow, 10.0, 28.0);
+  h *= meadowBlend;
 
-  // Sculpted turquoise waterfall lagoon on East/NE side
-  const dLagoon = Math.hypot((x - 10.5) * 0.92, (z + 3.2) * 0.85);
-  if (dLagoon < 10.5) {
-    const t = 1.0 - dLagoon / 10.5;
-    h -= Math.pow(t, 1.55) * 2.1;
+  // Wide crystal waterfall lagoon (East / North-East basin)
+  const dLagoon = Math.hypot((x - 24.5) * 0.82, (z + 8.5) * 0.72);
+  if (dLagoon < 22.0) {
+    const t = 1.0 - dLagoon / 22.0;
+    h -= Math.pow(t, 1.45) * 3.4;
   }
 
-  // Gentle stream winding out to south-east
-  const streamX = 11.0 + Math.sin(z * 0.18) * 1.8;
-  if (z > 1.0 && z < 20.0) {
-    const ds = Math.abs(x - streamX);
-    if (ds < 3.6) {
-      const s = 1.0 - ds / 3.6;
-      h -= s * s * 1.1;
+  // Winding scenic river flowing south-west out of the lagoon across the valley
+  const riverCenterX = 22.0 + Math.sin(z * 0.09) * 5.5 - Math.max(0, z - 4.0) * 0.22;
+  if (z > 4.0 && z < 75.0) {
+    const dRiver = Math.abs(x - riverCenterX);
+    if (dRiver < 7.2) {
+      const s = 1.0 - dRiver / 7.2;
+      h -= s * s * 1.95;
     }
   }
 
-  // Volcanic ridge mound on NW
-  const dVolc = Math.hypot(x + 15.5, z + 15.0);
-  if (dVolc < 15.0) {
-    const v = 1.0 - dVolc / 15.0;
-    h += Math.pow(v, 1.55) * 2.5;
+  // Wide flat volcanic basalt highland plateau under Volcano (ZERO floating!)
+  const dVolc = Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z);
+  if (dVolc < 36.0) {
+    // Flat mesa plateau within radius 18m so entire volcano skirt sits firmly in ground
+    const plateau = 1.0 - THREE.MathUtils.smoothstep(dVolc, 16.0, 36.0);
+    h = THREE.MathUtils.lerp(h, 2.2, plateau);
   }
 
-  // Mossy cliff shelves backing the two waterfalls
-  const dWf1 = Math.hypot(x - 15.0, z + 14.5);
-  if (dWf1 < 10.0) {
-    h += Math.pow(1.0 - dWf1 / 10.0, 1.6) * 2.4;
+  // Raised rocky mountain cliffs directly BEHIND Waterfall 1 (NE) and Waterfall 2 (East)
+  const dCliff1 = Math.hypot(x - (WF1_POS.x + 8.0), z - (WF1_POS.z - 8.5));
+  if (dCliff1 < 22.0) {
+    const c1 = 1.0 - dCliff1 / 22.0;
+    h += Math.pow(c1, 1.45) * 14.5;
   }
-  const dWf2 = Math.hypot(x - 20.5, z + 0.5);
-  if (dWf2 < 9.5) {
-    h += Math.pow(1.0 - dWf2 / 9.5, 1.6) * 2.2;
+  const dCliff2 = Math.hypot(x - (WF2_POS.x + 10.5), z - (WF2_POS.z + 1.0));
+  if (dCliff2 < 20.0) {
+    const c2 = 1.0 - dCliff2 / 20.0;
+    h += Math.pow(c2, 1.45) * 12.5;
   }
 
-  // Dramatic prehistoric mountain amphitheater enclosing horizon
+  // Towering 360-degree distant prehistoric mountain ring enclosing the entire valley
   const r = Math.hypot(x, z);
-  if (r > 24.0) {
-    const rim = (r - 24.0) / 26.0;
+  if (r > 58.0) {
+    const rim = (r - 58.0) / 72.0;
     const angle = Math.atan2(z, x);
-    const peaks = 0.72 + 0.28 * Math.sin(angle * 6.0 + 0.4) + 0.18 * Math.cos(angle * 11.0);
-    h += Math.pow(rim, 1.6) * 18.0 * peaks;
+    const ridges =
+      0.72 +
+      0.26 * Math.sin(angle * 7.0 + 0.5) +
+      0.18 * Math.cos(angle * 13.0 - 0.3) +
+      0.12 * Math.sin(angle * 19.0);
+    h += Math.pow(rim, 1.55) * 44.0 * ridges;
   }
+
   return h;
 }
 
 /* ==========================================================================
-   HIGH-PERFORMANCE WEBGL RENDERER (Turbo 60fps default, Zero Heavy Shadows)
+   WEBGL RENDERER & SMOOTH MOBILE TOUCH CAMERA
    ========================================================================== */
 const canvas = document.getElementById('scene-canvas');
 const renderer = new THREE.WebGLRenderer({
@@ -242,54 +261,58 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   stencil: false
 });
-let hdMode = false;
 
+let hdMode = false;
 function applyQualitySettings() {
-  const maxDpr = hdMode ? Math.min(window.devicePixelRatio || 1, 1.6) : 1.0;
+  const maxDpr = hdMode ? Math.min(window.devicePixelRatio || 1, 1.65) : 1.0;
   renderer.setPixelRatio(maxDpr);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 }
 
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
-renderer.shadowMap.enabled = false; // Soft contact shadows keep mobile/emulator WebGL buttery smooth!
+renderer.toneMappingExposure = 1.14;
+renderer.shadowMap.enabled = false;
 applyQualitySettings();
 
 const scene = new THREE.Scene();
 
-// Lightweight procedural studio/sky environment reflection cubemap (instant, 0ms cost)
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.3, 280);
-camera.position.set(1.5, 8.2, 20.5);
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.35, 420);
+camera.position.set(2.0, 14.0, 36.0);
 
+// Butter-smooth mobile hand/touch controls!
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.maxPolarAngle = Math.PI * 0.47;
-controls.minDistance = 4.0;
-controls.maxDistance = 54.0;
-controls.target.set(0.0, 3.8, -2.5);
+controls.dampingFactor = 0.085;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 1.0;
+controls.panSpeed = 0.9;
+controls.screenSpacePanning = false; // Keeps 2-finger pan gliding horizontally over the valley!
+controls.maxPolarAngle = Math.PI * 0.455; // Prevents flipping below horizon
+controls.minPolarAngle = 0.14;
+controls.minDistance = 4.5;
+controls.maxDistance = 95.0;
+controls.target.set(-2.0, 5.0, -6.0);
 controls.update();
 
-// Ultra-fast, cinematic 3-light rig (zero expensive per-pixel PointLights!)
-const hemiLight = new THREE.HemisphereLight(0xffe0b8, 0x263a2a, 1.05);
+// Crisp 4-directional prehistoric lighting (zero heavy per-pixel PointLights!)
+const hemiLight = new THREE.HemisphereLight(0xffe2be, 0x243b29, 1.08);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xffbe76, 2.35);
-sunLight.position.set(-22, 28, 22);
+const sunLight = new THREE.DirectionalLight(0xffc37d, 2.35);
+sunLight.position.set(-36, 42, 34);
 scene.add(sunLight);
 
-const fillLight = new THREE.DirectionalLight(0x63cdda, 0.72);
-fillLight.position.set(24, 14, -18);
+const fillLight = new THREE.DirectionalLight(0x63cdda, 0.78);
+fillLight.position.set(42, 20, -24);
 scene.add(fillLight);
 
-// Subtle warm lava bounce directional from volcano side
-const lavaRimLight = new THREE.DirectionalLight(0xff5e24, 0.65);
-lavaRimLight.position.set(-20, 10, -20);
+const lavaRimLight = new THREE.DirectionalLight(0xff5e24, 0.75);
+lavaRimLight.position.set(-44, 18, -42);
 scene.add(lavaRimLight);
 
 /* ==========================================================================
-   PROCEDURAL TEXTURES (Detailed Mossy Earth + Soft Contact Shadow + Glow)
+   PROCEDURAL TEXTURES (Detailed Grass/Rock Earth + Mossy Cliff + Shadow)
    ========================================================================== */
 function createTerrainDetailTexture() {
   const size = 256;
@@ -298,24 +321,22 @@ function createTerrainDetailTexture() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  ctx.fillStyle = '#9e9e9e';
+  ctx.fillStyle = '#a0a0a0';
   ctx.fillRect(0, 0, size, size);
 
-  // Organic soil & grass grain flecks
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 4800; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const r = 0.8 + Math.random() * 2.6;
-    const v = 128 + Math.floor((Math.random() - 0.5) * 62);
-    ctx.fillStyle = `rgb(${v},${v + 4},${v - 2})`;
+    const r = 0.8 + Math.random() * 2.5;
+    const v = 132 + Math.floor((Math.random() - 0.5) * 64);
+    ctx.fillStyle = `rgb(${v},${v + 5},${v - 2})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Subtle grass blade strokes
-  ctx.strokeStyle = 'rgba(185, 200, 170, 0.22)';
+  ctx.strokeStyle = 'rgba(195, 212, 175, 0.24)';
   ctx.lineWidth = 1;
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < 750; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
     ctx.beginPath();
@@ -327,7 +348,27 @@ function createTerrainDetailTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(16, 16);
+  tex.repeat.set(34, 34);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createRockTexture(baseHex, accentHex) {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = i % 3 === 0 ? accentHex : 'rgba(0,0,0,0.22)';
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 8, 2 + Math.random() * 6);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 3);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -339,7 +380,7 @@ function createSoftCircleTexture(innerColor, outerColor) {
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
   g.addColorStop(0, innerColor);
-  g.addColorStop(0.55, innerColor.replace(/[\d.]+\)$/, '0.35)'));
+  g.addColorStop(0.55, innerColor.replace(/[\d.]+\)$/, '0.32)'));
   g.addColorStop(1, outerColor);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -348,9 +389,11 @@ function createSoftCircleTexture(innerColor, outerColor) {
   return tex;
 }
 
-const contactShadowTex = createSoftCircleTexture('rgba(5, 8, 10, 0.62)', 'rgba(5, 8, 10, 0.0)');
+const contactShadowTex = createSoftCircleTexture('rgba(5, 8, 10, 0.58)', 'rgba(5, 8, 10, 0.0)');
 const emberGlowTex = createSoftCircleTexture('rgba(255, 165, 60, 0.95)', 'rgba(255, 70, 10, 0.0)');
-const mistGlowTex = createSoftCircleTexture('rgba(205, 245, 255, 0.55)', 'rgba(180, 235, 255, 0.0)');
+const mistGlowTex = createSoftCircleTexture('rgba(215, 248, 255, 0.34)', 'rgba(180, 235, 255, 0.0)');
+const volcanicRockTex = createRockTexture('#2c211e', 'rgba(185, 62, 22, 0.32)');
+const mossyCliffTex = createRockTexture('#423b32', 'rgba(54, 104, 52, 0.42)');
 
 function createContactShadow(radius) {
   const mesh = new THREE.Mesh(
@@ -368,18 +411,19 @@ function createContactShadow(radius) {
 }
 
 /* ==========================================================================
-   SKY DOME + ATMOSPHERE PRESETS
+   SKY DOME (Lower Hemisphere Fades Into Horizon Fog — Zero Orange Bleed!)
    ========================================================================== */
 const skyUniforms = {
   topColor: { value: new THREE.Color(0x162544) },
   midColor: { value: new THREE.Color(0xb84c28) },
-  bottomColor: { value: new THREE.Color(0xf8b162) },
+  bottomColor: { value: new THREE.Color(0xf4aa5e) },
+  groundFogColor: { value: new THREE.Color(0x3a2822) },
   sunDir: { value: new THREE.Vector3(-0.5, 0.32, 0.55).normalize() },
   sunColor: { value: new THREE.Color(0xffe6b3) }
 };
 
 const skyDome = new THREE.Mesh(
-  new THREE.SphereGeometry(150, 20, 14),
+  new THREE.SphereGeometry(240, 22, 16),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -396,17 +440,23 @@ const skyDome = new THREE.Mesh(
       uniform vec3 topColor;
       uniform vec3 midColor;
       uniform vec3 bottomColor;
+      uniform vec3 groundFogColor;
       uniform vec3 sunDir;
       uniform vec3 sunColor;
       varying vec3 vWorldPos;
       void main() {
         vec3 dir = normalize(vWorldPos);
-        float h = clamp(dir.y, 0.0, 1.0);
-        vec3 col = mix(bottomColor, midColor, smoothstep(0.0, 0.25, h));
-        col = mix(col, topColor, smoothstep(0.20, 0.78, h));
-        float sunAmt = max(dot(dir, normalize(sunDir)), 0.0);
-        col += sunColor * pow(sunAmt, 36.0) * 0.85;
-        col += sunColor * pow(sunAmt, 5.0) * 0.22;
+        float h = dir.y;
+        vec3 col;
+        if (h < 0.0) {
+          col = mix(bottomColor, groundFogColor, smoothstep(0.0, -0.18, h));
+        } else {
+          col = mix(bottomColor, midColor, smoothstep(0.0, 0.24, h));
+          col = mix(col, topColor, smoothstep(0.20, 0.78, h));
+          float sunAmt = max(dot(dir, normalize(sunDir)), 0.0);
+          col += sunColor * pow(sunAmt, 36.0) * 0.85;
+          col += sunColor * pow(sunAmt, 5.0) * 0.22;
+        }
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -416,32 +466,32 @@ scene.add(skyDome);
 
 const ATMOSPHERES = {
   sunset: {
-    top: 0x162544, mid: 0xb84c28, bottom: 0xf8b162,
-    fog: 0x452d25, fogDensity: 0.011,
-    sun: 0xffc078, sunInt: 2.35, sunPos: [-24, 24, 20],
-    hemiSky: 0xffe0b8, hemiGround: 0x263a2a, hemiInt: 1.05,
-    lavaInt: 0.72, exposure: 1.12
+    top: 0x162544, mid: 0xb84c28, bottom: 0xf4aa5e,
+    fog: 0x3f2b24, fogDensity: 0.0056,
+    sun: 0xffc37d, sunInt: 2.35, sunPos: [-36, 36, 32],
+    hemiSky: 0xffe2be, hemiGround: 0x243b29, hemiInt: 1.08,
+    lavaInt: 0.78, exposure: 1.14
   },
   noon: {
     top: 0x1d70b8, mid: 0x67c0de, bottom: 0xd6efe8,
-    fog: 0x7cb8b6, fogDensity: 0.0085,
-    sun: 0xfff8e6, sunInt: 2.65, sunPos: [18, 38, 16],
-    hemiSky: 0xe6f7ff, hemiGround: 0x2f5434, hemiInt: 1.2,
-    lavaInt: 0.35, exposure: 1.14
+    fog: 0x7cb8b6, fogDensity: 0.0044,
+    sun: 0xfff8e6, sunInt: 2.65, sunPos: [28, 52, 24],
+    hemiSky: 0xe6f7ff, hemiGround: 0x2f5434, hemiInt: 1.22,
+    lavaInt: 0.35, exposure: 1.15
   },
   volcanic: {
     top: 0x0a0d16, mid: 0x471914, bottom: 0xa63817,
-    fog: 0x261412, fogDensity: 0.013,
-    sun: 0xff7c47, sunInt: 1.65, sunPos: [-26, 16, -16],
-    hemiSky: 0xb55d43, hemiGround: 0x1c171b, hemiInt: 0.85,
-    lavaInt: 1.35, exposure: 1.08
+    fog: 0x241311, fogDensity: 0.0072,
+    sun: 0xff7c47, sunInt: 1.65, sunPos: [-40, 24, -26],
+    hemiSky: 0xb55d43, hemiGround: 0x1c171b, hemiInt: 0.88,
+    lavaInt: 1.4, exposure: 1.1
   },
   dawn: {
     top: 0x25355a, mid: 0x996480, bottom: 0xf5c8a6,
-    fog: 0x54485c, fogDensity: 0.011,
-    sun: 0xffd7ba, sunInt: 2.05, sunPos: [26, 16, -12],
-    hemiSky: 0xe0daf5, hemiGround: 0x2c423a, hemiInt: 1.05,
-    lavaInt: 0.55, exposure: 1.1
+    fog: 0x504558, fogDensity: 0.0058,
+    sun: 0xffd7ba, sunInt: 2.08, sunPos: [38, 22, -18],
+    hemiSky: 0xe0daf5, hemiGround: 0x2c423a, hemiInt: 1.06,
+    lavaInt: 0.55, exposure: 1.12
   }
 };
 
@@ -452,6 +502,7 @@ function setAtmosphere(key) {
   skyUniforms.topColor.value.setHex(a.top);
   skyUniforms.midColor.value.setHex(a.mid);
   skyUniforms.bottomColor.value.setHex(a.bottom);
+  skyUniforms.groundFogColor.value.setHex(a.fog);
   skyUniforms.sunDir.value.set(a.sunPos[0], a.sunPos[1], a.sunPos[2]).normalize();
   scene.fog.color.setHex(a.fog);
   scene.fog.density = a.fogDensity;
@@ -466,20 +517,21 @@ function setAtmosphere(key) {
 }
 
 /* ==========================================================================
-   TERRAIN, SHIMMERING LAGOON & INSTANCED PREHISTORIC FERNS (1 Draw Call!)
+   BUILD GRAND TERRAIN, WIDE LAGOON/RIVER & LUSH INSTANCED JUNGLE EVERYWHERE
    ========================================================================== */
 function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(115, 115, 58, 58);
+  const geo = new THREE.PlaneGeometry(320, 320, 88, 88);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  const cGrass = new THREE.Color(0x326638);
-  const cLush = new THREE.Color(0x4a7f3c);
-  const cBank = new THREE.Color(0x7c6e52);
-  const cRock = new THREE.Color(0x45403b);
-  const cBasalt = new THREE.Color(0x252020);
-  const cMagma = new THREE.Color(0x9e3416);
+  const cGrass = new THREE.Color(0x2f6636);
+  const cLush = new THREE.Color(0x4b853c);
+  const cTrail = new THREE.Color(0x6c5d43);
+  const cBank = new THREE.Color(0x827355);
+  const cRock = new THREE.Color(0x46403a);
+  const cBasalt = new THREE.Color(0x241e1d);
+  const cMagma = new THREE.Color(0xb03a16);
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -488,20 +540,27 @@ function buildTerrain() {
     const y = getTerrainHeight(x, z);
     pos.setY(i, y);
 
-    const dVolc = Math.hypot(x + 15.5, z + 15.0);
-    const n = 0.5 + 0.5 * Math.sin(x * 0.31) * Math.cos(z * 0.29);
+    const dVolc = Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z);
+    const n = 0.5 + 0.5 * Math.sin(x * 0.19) * Math.cos(z * 0.17);
 
-    if (y < WATER_LEVEL + 0.22) {
-      tmp.copy(cBank).lerp(cRock, 0.28);
-    } else if (dVolc < 15.5) {
-      const vt = THREE.MathUtils.clamp(1.0 - dVolc / 15.5, 0, 1);
-      tmp.copy(cBasalt).lerp(cMagma, Math.pow(vt, 1.3) * 0.85);
-    } else if (y > 3.2) {
-      tmp.copy(cRock).lerp(cBasalt, THREE.MathUtils.clamp((y - 3.2) / 8.0, 0, 1));
+    // Subtle dirt dino-trail winding across central clearing
+    const trailCurveX = -4.0 + Math.sin(z * 0.08) * 8.0;
+    const onTrail = Math.abs(x - trailCurveX) < 3.4 && z > -18 && z < 34 && y > WATER_LEVEL + 0.35;
+
+    if (y < WATER_LEVEL + 0.25) {
+      tmp.copy(cBank).lerp(cRock, 0.32);
+    } else if (dVolc < 33.0) {
+      const vt = THREE.MathUtils.clamp(1.0 - dVolc / 33.0, 0, 1);
+      const lavaCrack = Math.max(0, Math.sin(x * 0.45 + z * 0.35) * Math.cos(x * 0.28 - z * 0.42));
+      tmp.copy(cBasalt).lerp(cMagma, Math.pow(vt, 1.35) * (0.45 + lavaCrack * 0.55));
+    } else if (y > 6.0) {
+      tmp.copy(cRock).lerp(cBasalt, THREE.MathUtils.clamp((y - 6.0) / 14.0, 0, 1));
     } else {
       tmp.copy(cGrass).lerp(cLush, n);
-      if (y > 1.3) tmp.lerp(cRock, THREE.MathUtils.clamp((y - 1.3) / 2.6, 0, 0.65));
+      if (onTrail) tmp.lerp(cTrail, 0.55);
+      if (y > 2.2) tmp.lerp(cRock, THREE.MathUtils.clamp((y - 2.2) / 4.2, 0, 0.72));
     }
+
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
     colors[i * 3 + 2] = tmp.b;
@@ -520,13 +579,13 @@ function buildTerrain() {
 
 const waterUniforms = {
   uTime: { value: 0 },
-  uDeepColor: { value: new THREE.Color(0x0b5866) },
-  uShallowColor: { value: new THREE.Color(0x28c4c4) },
-  uFoamColor: { value: new THREE.Color(0xd2faff) }
+  uDeepColor: { value: new THREE.Color(0x0b5868) },
+  uShallowColor: { value: new THREE.Color(0x28c7c7) },
+  uFoamColor: { value: new THREE.Color(0xd8fbff) }
 };
 
 function buildWaterLagoon() {
-  const geo = new THREE.PlaneGeometry(42, 44, 22, 22);
+  const geo = new THREE.PlaneGeometry(110, 130, 32, 32);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     transparent: true,
@@ -538,7 +597,7 @@ function buildWaterLagoon() {
       void main() {
         vUv = uv;
         vec3 p = position;
-        float w = sin(p.x * 0.7 + uTime * 2.3) * 0.05 + cos(p.z * 0.8 - uTime * 1.9) * 0.05;
+        float w = sin(p.x * 0.45 + uTime * 2.2) * 0.055 + cos(p.z * 0.52 - uTime * 1.8) * 0.055;
         p.y += w;
         vWave = w;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -552,30 +611,141 @@ function buildWaterLagoon() {
       varying vec2 vUv;
       varying float vWave;
       void main() {
-        float r1 = sin(vUv.x * 38.0 + uTime * 2.8) * cos(vUv.y * 34.0 - uTime * 2.2);
+        float r1 = sin(vUv.x * 64.0 + uTime * 2.5) * cos(vUv.y * 64.0 - uTime * 2.1);
         vec3 col = mix(uDeepColor, uShallowColor, 0.5 + 0.5 * r1);
-        float foam = smoothstep(0.045, 0.095, vWave + r1 * 0.03);
-        col = mix(col, uFoamColor, foam * 0.52);
-        gl_FragColor = vec4(col, 0.82);
+        float foam = smoothstep(0.05, 0.10, vWave + r1 * 0.032);
+        col = mix(col, uFoamColor, foam * 0.5);
+        gl_FragColor = vec4(col, 0.84);
       }
     `
   });
   const water = new THREE.Mesh(geo, mat);
-  water.position.set(11.0, WATER_LEVEL, 0.0);
+  water.position.set(22.0, WATER_LEVEL, 12.0);
   scene.add(water);
 }
 
-// Single InstancedMesh for 90 lush arched prehistoric jungle fern blades (1 draw call!)
+// Sculpted rock cliffs backing both Waterfalls & volcanic basalt skirt grounding the Volcano!
+function buildLandmarkFoundations() {
+  const cliffMat = new THREE.MeshLambertMaterial({ map: mossyCliffTex });
+  const rockGeo = new THREE.DodecahedronGeometry(1, 1);
+
+  // Flanking mossy canyon rock cliffs around Twin Falls (WF1) so edges NEVER float
+  const wf1Rocks = [
+    [WF1_POS.x + 8.5, 4.5, WF1_POS.z - 8.0, 12.0, 11.0, 10.0],
+    [WF1_POS.x - 7.5, 2.2, WF1_POS.z - 4.5, 7.5, 6.8, 7.0],
+    [WF1_POS.x + 9.5, 2.6, WF1_POS.z + 3.5, 7.0, 6.5, 7.5],
+    [WF1_POS.x - 1.5, -1.2, WF1_POS.z + 3.0, 6.5, 2.8, 5.2]
+  ];
+  wf1Rocks.forEach(([x, y, z, sx, sy, sz], i) => {
+    const m = new THREE.Mesh(rockGeo, cliffMat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.rotation.set(i * 0.3, i * 0.9, 0.1);
+    scene.add(m);
+  });
+
+  // Flanking mossy canyon rock cliffs around Lagoon Fall (WF2)
+  const wf2Rocks = [
+    [WF2_POS.x + 9.5, 4.0, WF2_POS.z + 0.5, 10.5, 10.0, 11.5],
+    [WF2_POS.x + 3.0, 2.4, WF2_POS.z - 9.0, 7.2, 6.5, 6.8],
+    [WF2_POS.x + 3.5, 2.2, WF2_POS.z + 9.5, 7.4, 6.2, 6.5]
+  ];
+  wf2Rocks.forEach(([x, y, z, sx, sy, sz], i) => {
+    const m = new THREE.Mesh(rockGeo, cliffMat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.rotation.set(0.2, i * 1.1, i * 0.2);
+    scene.add(m);
+  });
+}
+
+// Deterministic pseudo-random helper so the lush jungle layout is balanced everywhere
+function seededRand(seed) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+// Lush Prehistoric Conifer / Araucaria Forest (2 InstancedMeshes = 2 draw calls for 75 trees!)
+function buildPrehistoricForest() {
+  const rand = seededRand(4207);
+  const spots = [];
+
+  for (let i = 0; i < 140 && spots.length < 75; i++) {
+    const angle = rand() * Math.PI * 2;
+    const radius = 18.0 + rand() * 52.0;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+
+    // Keep clear of central T-Rex meadow, lagoon water, volcano crater, and waterfall splash zones
+    if (Math.hypot(x + 3.0, z - 7.0) < 16.0) continue;
+    if (Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z) < 25.0) continue;
+    if (Math.hypot(x - WF1_POS.x, z - WF1_POS.z) < 13.0) continue;
+    if (Math.hypot(x - WF2_POS.x, z - WF2_POS.z) < 13.0) continue;
+
+    const y = getTerrainHeight(x, z);
+    if (y < WATER_LEVEL + 0.55 || y > 16.0) continue;
+
+    spots.push({ x, y, z, scale: 0.85 + rand() * 0.95, rot: rand() * Math.PI * 2 });
+  }
+
+  if (!spots.length) return;
+
+  // Tapered prehistoric trunk
+  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.52, 6.2, 6);
+  trunkGeo.translate(0, 3.1, 0);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x4b3828 });
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, spots.length);
+
+  // 3-tier lush foliage canopy instanced together (3 tiers x spots.length)
+  const canopyGeo = new THREE.ConeGeometry(2.5, 3.4, 7);
+  const canopyMat = new THREE.MeshLambertMaterial({ color: 0x265e2e });
+  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, spots.length * 3);
+
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+
+  spots.forEach((sp, i) => {
+    dummy.position.set(sp.x, sp.y - 0.35, sp.z);
+    dummy.rotation.set((rand() - 0.5) * 0.08, sp.rot, (rand() - 0.5) * 0.08);
+    dummy.scale.set(sp.scale, sp.scale, sp.scale);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(i, dummy.matrix);
+
+    for (let t = 0; t < 3; t++) {
+      const idx = i * 3 + t;
+      const tierScale = (1.12 - t * 0.25) * sp.scale;
+      dummy.position.set(sp.x, sp.y + (4.2 + t * 1.95) * sp.scale, sp.z);
+      dummy.rotation.set(0, sp.rot + t * 0.9, 0);
+      dummy.scale.set(tierScale, tierScale * 0.85, tierScale);
+      dummy.updateMatrix();
+      canopies.setMatrixAt(idx, dummy.matrix);
+      tint.setHSL(0.32 + (rand() - 0.5) * 0.04, 0.45, 0.22 + t * 0.045);
+      canopies.setColorAt(idx, tint);
+    }
+  });
+
+  trunks.instanceMatrix.needsUpdate = true;
+  canopies.instanceMatrix.needsUpdate = true;
+  if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
+  scene.add(trunks);
+  scene.add(canopies);
+}
+
+// Lush Prehistoric Jungle Ferns everywhere (1 InstancedMesh = 1 draw call!)
 function buildInstancedJungleFerns() {
+  const rand = seededRand(9011);
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
-  shape.quadraticCurveTo(0.32, 0.7, 0.16, 1.65);
-  shape.lineTo(0, 2.1);
-  shape.lineTo(-0.16, 1.65);
-  shape.quadraticCurveTo(-0.32, 0.7, 0, 0);
+  shape.quadraticCurveTo(0.34, 0.72, 0.16, 1.7);
+  shape.lineTo(0, 2.2);
+  shape.lineTo(-0.16, 1.7);
+  shape.quadraticCurveTo(-0.34, 0.72, 0, 0);
 
   const frondGeo = new THREE.ShapeGeometry(shape, 4);
-  // Arch the blade gracefully forward
   const pos = frondGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const py = pos.getY(i);
@@ -584,35 +754,40 @@ function buildInstancedJungleFerns() {
   frondGeo.computeVertexNormals();
 
   const fernMat = new THREE.MeshLambertMaterial({
-    color: 0x2f7539,
+    color: 0x357d3e,
     side: THREE.DoubleSide
   });
 
-  const clusters = [
-    [-6.8, 7.2], [-9.2, 2.2], [-5.2, -6.5], [1.2, -8.5],
-    [5.8, -9.8], [6.4, 8.6], [11.5, 6.2], [14.0, 5.2],
-    [-11.0, 8.5], [-1.5, 9.8], [15.2, -5.8], [3.2, -3.5]
-  ].filter(([cx, cz]) => getTerrainHeight(cx, cz) >= WATER_LEVEL + 0.15);
+  const clusters = [];
+  for (let i = 0; i < 95 && clusters.length < 44; i++) {
+    const angle = rand() * Math.PI * 2;
+    const r = 6.0 + rand() * 44.0;
+    const cx = Math.cos(angle) * r;
+    const cz = Math.sin(angle) * r;
+    if (Math.hypot(cx - VOLCANO_POS.x, cz - VOLCANO_POS.z) < 22.0) continue;
+    const cy = getTerrainHeight(cx, cz);
+    if (cy < WATER_LEVEL + 0.2 || cy > 8.5) continue;
+    clusters.push([cx, cy, cz]);
+  }
 
   if (!clusters.length) return;
-  const bladesPerCluster = 7;
+  const bladesPerCluster = 6;
   const total = clusters.length * bladesPerCluster;
   const inst = new THREE.InstancedMesh(frondGeo, fernMat, total);
 
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
   let idx = 0;
-  clusters.forEach(([cx, cz], ci) => {
-    const cy = getTerrainHeight(cx, cz);
+  clusters.forEach(([cx, cy, cz], ci) => {
     for (let b = 0; b < bladesPerCluster; b++) {
-      const a = (b / bladesPerCluster) * Math.PI * 2 + ci * 0.4;
-      const sc = 0.65 + (b % 3) * 0.22;
-      dummy.position.set(cx + Math.cos(a) * 0.25, cy - 0.1, cz + Math.sin(a) * 0.25);
-      dummy.rotation.set(0.32, a, 0);
+      const a = (b / bladesPerCluster) * Math.PI * 2 + ci * 0.5;
+      const sc = 0.65 + (b % 3) * 0.26;
+      dummy.position.set(cx + Math.cos(a) * 0.28, cy - 0.12, cz + Math.sin(a) * 0.28);
+      dummy.rotation.set(0.36, a, 0);
       dummy.scale.set(sc, sc, sc);
       dummy.updateMatrix();
       inst.setMatrixAt(idx, dummy.matrix);
-      tint.setHSL(0.31 + (b % 3) * 0.02, 0.48, 0.28 + (ci % 2) * 0.06);
+      tint.setHSL(0.31 + (b % 3) * 0.02, 0.48, 0.28 + (ci % 3) * 0.04);
       inst.setColorAt(idx, tint);
       idx++;
     }
@@ -622,8 +797,40 @@ function buildInstancedJungleFerns() {
   scene.add(inst);
 }
 
+// Mossy Boulders & River Stones scattered naturally around the valley (1 draw call!)
+function buildInstancedBoulders() {
+  const rand = seededRand(3119);
+  const rockGeo = new THREE.DodecahedronGeometry(1, 1);
+  const rockMat = new THREE.MeshLambertMaterial({ map: mossyCliffTex });
+
+  const rocks = [];
+  for (let i = 0; i < 100 && rocks.length < 48; i++) {
+    const angle = rand() * Math.PI * 2;
+    const r = 10.0 + rand() * 48.0;
+    const x = Math.cos(angle) * r;
+    const z = Math.sin(angle) * r;
+    if (Math.hypot(x + 3.0, z - 7.0) < 12.0) continue;
+    const y = getTerrainHeight(x, z);
+    if (y < WATER_LEVEL - 0.3 || y > 12.0) continue;
+    rocks.push({ x, y, z, s: 0.75 + rand() * 1.9, rx: rand() * 3, ry: rand() * 3 });
+  }
+  if (!rocks.length) return;
+
+  const inst = new THREE.InstancedMesh(rockGeo, rockMat, rocks.length);
+  const dummy = new THREE.Object3D();
+  rocks.forEach((rk, i) => {
+    dummy.position.set(rk.x, rk.y + rk.s * 0.18, rk.z);
+    dummy.rotation.set(rk.rx, rk.ry, 0);
+    dummy.scale.set(rk.s * 1.25, rk.s * 0.72, rk.s * 1.05);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  scene.add(inst);
+}
+
 /* ==========================================================================
-   LIGHTWEIGHT GLOWING PARTICLES (Embers + Waterfall Mist)
+   SUBTLE ATMOSPHERIC PARTICLES (Volcanic Embers + Soft Splash Mist)
    ========================================================================== */
 function createParticles(count, tex, size, initFn) {
   const geo = new THREE.BufferGeometry();
@@ -643,25 +850,27 @@ function createParticles(count, tex, size, initFn) {
   return { pts, positions, velocities, count, initFn };
 }
 
-const embers = createParticles(56, emberGlowTex, 1.25, (i, p, v, first) => {
+const embers = createParticles(64, emberGlowTex, 1.35, (i, p, v, first) => {
   const a = Math.random() * Math.PI * 2;
-  const r = Math.random() * 3.4;
-  p[i * 3] = -15.5 + Math.cos(a) * r;
-  p[i * 3 + 1] = first ? 12.0 + Math.random() * 18.0 : 14.0 + Math.random() * 2.5;
-  p[i * 3 + 2] = -15.0 + Math.sin(a) * r;
-  v[i * 3] = (Math.random() - 0.5) * 1.4;
-  v[i * 3 + 1] = 2.6 + Math.random() * 3.2;
-  v[i * 3 + 2] = (Math.random() - 0.5) * 1.4;
+  const r = Math.random() * 5.2;
+  p[i * 3] = VOLCANO_POS.x + Math.cos(a) * r;
+  p[i * 3 + 1] = first ? 26.0 + Math.random() * 24.0 : 28.0 + Math.random() * 4.0;
+  p[i * 3 + 2] = VOLCANO_POS.z + Math.sin(a) * r;
+  v[i * 3] = (Math.random() - 0.5) * 2.0;
+  v[i * 3 + 1] = 3.2 + Math.random() * 3.8;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 2.0;
 });
 
-const mist = createParticles(42, mistGlowTex, 3.2, (i, p, v, first) => {
-  const wf = i % 2 === 0 ? { x: 12.2, z: -9.5 } : { x: 15.0, z: -0.2 };
-  p[i * 3] = wf.x + (Math.random() - 0.5) * 5.5;
-  p[i * 3 + 1] = first ? Math.random() * 5.0 : 0.1 + Math.random() * 0.9;
-  p[i * 3 + 2] = wf.z + (Math.random() - 0.5) * 5.5;
-  v[i * 3] = (Math.random() - 0.5) * 0.5;
-  v[i * 3 + 1] = 0.75 + Math.random() * 0.9;
-  v[i * 3 + 2] = (Math.random() - 0.5) * 0.5;
+const mist = createParticles(36, mistGlowTex, 2.0, (i, p, v, first) => {
+  const wf = i % 2 === 0
+    ? { x: WF1_POS.x - 3.5, z: WF1_POS.z + 4.5 }
+    : { x: WF2_POS.x - 4.5, z: WF2_POS.z };
+  p[i * 3] = wf.x + (Math.random() - 0.5) * 6.5;
+  p[i * 3 + 1] = first ? WATER_LEVEL + Math.random() * 3.2 : WATER_LEVEL + 0.1;
+  p[i * 3 + 2] = wf.z + (Math.random() - 0.5) * 6.5;
+  v[i * 3] = (Math.random() - 0.5) * 0.45;
+  v[i * 3 + 1] = 0.55 + Math.random() * 0.65;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 0.45;
 });
 
 function updateParticles(dt) {
@@ -669,7 +878,7 @@ function updateParticles(dt) {
     embers.positions[i * 3] += embers.velocities[i * 3] * dt;
     embers.positions[i * 3 + 1] += embers.velocities[i * 3 + 1] * dt;
     embers.positions[i * 3 + 2] += embers.velocities[i * 3 + 2] * dt;
-    if (embers.positions[i * 3 + 1] > 32.0) embers.initFn(i, embers.positions, embers.velocities, false);
+    if (embers.positions[i * 3 + 1] > 54.0) embers.initFn(i, embers.positions, embers.velocities, false);
   }
   embers.pts.geometry.attributes.position.needsUpdate = true;
 
@@ -677,13 +886,13 @@ function updateParticles(dt) {
     mist.positions[i * 3] += mist.velocities[i * 3] * dt;
     mist.positions[i * 3 + 1] += mist.velocities[i * 3 + 1] * dt;
     mist.positions[i * 3 + 2] += mist.velocities[i * 3 + 2] * dt;
-    if (mist.positions[i * 3 + 1] > 6.2) mist.initFn(i, mist.positions, mist.velocities, false);
+    if (mist.positions[i * 3 + 1] > WATER_LEVEL + 3.8) mist.initFn(i, mist.positions, mist.velocities, false);
   }
   mist.pts.geometry.attributes.position.needsUpdate = true;
 }
 
 /* ==========================================================================
-   STAGGERED FAST GLB LOADER (No UI Stutter, Clean Normalization)
+   SAFE GLB NORMALIZER (Fixes Floating Volcano & Floating Waterfalls!)
    ========================================================================== */
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
@@ -741,9 +950,7 @@ function clampTexture(tex) {
 function sanitizeGeometry(geo) {
   if (!geo || !geo.attributes) return false;
   const pos = geo.attributes.position;
-  if (!pos || !pos.array || pos.count <= 0 || pos.array.byteLength <= 0) {
-    return false;
-  }
+  if (!pos || !pos.array || pos.count <= 0 || pos.array.byteLength <= 0) return false;
 
   for (const key of Object.keys(geo.attributes)) {
     const attr = geo.attributes[key];
@@ -759,9 +966,7 @@ function sanitizeGeometry(geo) {
 
   if (geo.index) {
     const idxArr = geo.index.array;
-    if (!idxArr || idxArr.byteLength <= 0 || geo.index.count <= 0) {
-      geo.setIndex(null);
-    }
+    if (!idxArr || idxArr.byteLength <= 0 || geo.index.count <= 0) geo.setIndex(null);
   }
 
   if (geo.morphAttributes) {
@@ -771,11 +976,8 @@ function sanitizeGeometry(geo) {
         delete geo.morphAttributes[mKey];
       } else {
         const valid = list.filter((a) => a && a.array && a.array.byteLength > 0 && a.count > 0);
-        if (valid.length === 0) {
-          delete geo.morphAttributes[mKey];
-        } else {
-          geo.morphAttributes[mKey] = valid;
-        }
+        if (valid.length === 0) delete geo.morphAttributes[mKey];
+        else geo.morphAttributes[mKey] = valid;
       }
     }
   }
@@ -784,7 +986,39 @@ function sanitizeGeometry(geo) {
 
 const TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
 
-function normalizeModelRoot(rawScene, targetHeight) {
+// Compute grounding box accurately (for landmarks like Volcano/Waterfall, anchor to the primary largest mesh!)
+function computePrimaryBounds(rawScene, anchorToLargestMesh) {
+  rawScene.updateMatrixWorld(true);
+  if (!anchorToLargestMesh) {
+    return new THREE.Box3().setFromObject(rawScene);
+  }
+
+  let bestMesh = null;
+  let bestScore = -1;
+  const tmpBox = new THREE.Box3();
+  const tmpSize = new THREE.Vector3();
+
+  rawScene.traverse((obj) => {
+    if (obj.isMesh && obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position) {
+      tmpBox.setFromObject(obj);
+      tmpBox.getSize(tmpSize);
+      const volume = Math.max(tmpSize.x, 0.01) * Math.max(tmpSize.y, 0.01) * Math.max(tmpSize.z, 0.01);
+      const verts = obj.geometry.attributes.position.count;
+      const score = volume * 0.7 + verts * 0.001;
+      if (score > bestScore) {
+        bestScore = score;
+        bestMesh = obj;
+      }
+    }
+  });
+
+  if (bestMesh) {
+    return new THREE.Box3().setFromObject(bestMesh);
+  }
+  return new THREE.Box3().setFromObject(rawScene);
+}
+
+function normalizeModelRoot(rawScene, targetHeight, landmarkStyle) {
   const toRemove = [];
   rawScene.traverse((obj) => {
     if (obj.isMesh || obj.isPoints || obj.isLine) {
@@ -801,12 +1035,8 @@ function normalizeModelRoot(rawScene, targetHeight) {
         TEX_SLOTS.forEach((slot) => {
           if (m[slot]) clampTexture(m[slot]);
         });
-        if (typeof m.metalness === 'number' && m.metalness > 0.65) {
-          m.metalness = 0.45;
-        }
-        if (typeof m.roughness === 'number' && m.roughness < 0.25) {
-          m.roughness = 0.35;
-        }
+        if (typeof m.metalness === 'number' && m.metalness > 0.65) m.metalness = 0.45;
+        if (typeof m.roughness === 'number' && m.roughness < 0.25) m.roughness = 0.35;
       });
     }
   });
@@ -818,20 +1048,44 @@ function normalizeModelRoot(rawScene, targetHeight) {
   wrapper.add(rawScene);
   wrapper.updateMatrixWorld(true);
 
-  const box = new THREE.Box3().setFromObject(rawScene);
+  const isLandmark = landmarkStyle === 'volcano' || landmarkStyle === 'waterfall';
+  const box = computePrimaryBounds(rawScene, isLandmark);
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
   box.getSize(size);
   box.getCenter(center);
 
-  const maxDim = Math.max(size.y, size.x * 0.55, size.z * 0.55, 0.001);
-  const scale = targetHeight / maxDim;
+  const refDim = isLandmark
+    ? Math.max(size.y, size.x * 0.42, size.z * 0.42, 0.001)
+    : Math.max(size.y, size.x * 0.55, size.z * 0.55, 0.001);
+  const scale = targetHeight / refDim;
+
   rawScene.scale.setScalar(scale);
   rawScene.position.set(
     -center.x * scale,
     -box.min.y * scale,
     -center.z * scale
   );
+
+  // Add a seamless grounded volcanic skirt directly underneath the Volcano cone so it NEVER floats!
+  if (landmarkStyle === 'volcano') {
+    const baseR = Math.max(size.x, size.z) * scale * 0.48;
+    const skirtGeo = new THREE.CylinderGeometry(baseR * 0.92, baseR * 1.24, 9.0, 20, 1, false);
+    const skirtMat = new THREE.MeshLambertMaterial({ map: volcanicRockTex });
+    const skirt = new THREE.Mesh(skirtGeo, skirtMat);
+    skirt.position.set(0, -3.2, 0);
+    wrapper.add(skirt);
+  }
+
+  // Add a grounded mossy cliff plinth under waterfalls so cut-off edges stay buried in stone/water!
+  if (landmarkStyle === 'waterfall') {
+    const wRadius = Math.max(size.x, size.z) * scale * 0.42;
+    const plinthGeo = new THREE.CylinderGeometry(wRadius * 0.88, wRadius * 1.15, 5.5, 14);
+    const plinthMat = new THREE.MeshLambertMaterial({ map: mossyCliffTex });
+    const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+    plinth.position.set(0, -2.5, -wRadius * 0.18);
+    wrapper.add(plinth);
+  }
 
   return wrapper;
 }
@@ -884,7 +1138,6 @@ function loadSingleModel(spec) {
     gltfLoader.load(
       spec.url,
       async (gltf) => {
-        // Yield a frame before heavy GPU upload so touch/render never freezes
         await yieldFrame();
         try {
           if (spec.kind === 'flora') {
@@ -895,14 +1148,14 @@ function loadSingleModel(spec) {
 
             FLORA_PLACEMENTS.forEach((p, idx) => {
               const cloned = idx === 0 ? gltf.scene : SkeletonUtils.clone(gltf.scene);
-              const plantWrapper = normalizeModelRoot(cloned, spec.targetHeight * p.scale);
+              const plantWrapper = normalizeModelRoot(cloned, spec.targetHeight * p.scale, null);
               const y = getTerrainHeight(p.x, p.z);
-              plantWrapper.position.set(p.x, y - 0.12, p.z);
+              plantWrapper.position.set(p.x, y - 0.14, p.z);
               plantWrapper.rotation.y = p.rot;
               groveGroup.add(plantWrapper);
 
-              const sh = createContactShadow(1.5 * p.scale);
-              sh.position.set(p.x, y + 0.04, p.z);
+              const sh = createContactShadow(1.6 * p.scale);
+              sh.position.set(p.x, y + 0.05, p.z);
 
               if (firstClip) {
                 const m = new THREE.AnimationMixer(cloned);
@@ -934,11 +1187,18 @@ function loadSingleModel(spec) {
               }
             };
           } else {
-            const root = normalizeModelRoot(gltf.scene, spec.targetHeight);
+            const root = normalizeModelRoot(gltf.scene, spec.targetHeight, spec.landmarkStyle);
             const groundY = getTerrainHeight(spec.home.x, spec.home.z);
-            const initialY = spec.kind === 'flyer'
-              ? spec.orbitAltitude
-              : groundY - (spec.ySink || 0);
+            let initialY;
+            if (spec.kind === 'flyer') {
+              initialY = spec.orbitAltitude;
+            } else if (spec.landmarkStyle === 'waterfall') {
+              // Anchor waterfall base directly into the crystal lake water surface!
+              initialY = WATER_LEVEL - 0.4;
+            } else {
+              initialY = groundY - (spec.ySink || 0);
+            }
+
             root.position.set(spec.home.x, initialY, spec.home.z);
             if (spec.rotationY) root.rotation.y = spec.rotationY;
             if (spec.initialYaw) root.rotation.y = spec.initialYaw;
@@ -947,7 +1207,7 @@ function loadSingleModel(spec) {
             let shadowMesh = null;
             if (spec.shadowRadius) {
               shadowMesh = createContactShadow(spec.shadowRadius);
-              shadowMesh.position.set(spec.home.x, groundY + 0.05, spec.home.z);
+              shadowMesh.position.set(spec.home.x, groundY + 0.06, spec.home.z);
             }
 
             const mixer = new THREE.AnimationMixer(gltf.scene);
@@ -970,7 +1230,7 @@ function loadSingleModel(spec) {
               currentAction: null,
               currentClipName: '',
               roaming: !!spec.defaultRoam,
-              patrolPhase: spec.id === 'dragon' ? 0.5 : 1.4,
+              patrolPhase: spec.id === 'dragon' ? 0.4 : 1.5,
               loaded: true
             };
             entities[spec.id] = ent;
@@ -1007,12 +1267,8 @@ function loadSingleModel(spec) {
   });
 }
 
-// Staggered pipeline (2 concurrent max) so the scene becomes interactive in <0.5s with zero lockups!
 async function loadAllModelsSmoothly() {
-  // 1. Local T-Rex loads instantaneously!
   await loadSingleModel(MODEL_SPECS[0]);
-
-  // 2. Stream remote Cloudinary GLBs 2 at a time so CPU/GPU stay smooth
   const queue = MODEL_SPECS.slice(1);
   for (let i = 0; i < queue.length; i += 2) {
     const batch = queue.slice(i, i + 2);
@@ -1022,7 +1278,7 @@ async function loadAllModelsSmoothly() {
 }
 
 /* ==========================================================================
-   MOVEMENT, FLIGHT PATHS & DIRECT JOYSTICK CONTROL
+   ENTITY MOVEMENT, FLIGHT PATHS & SMOOTH HAND JOYSTICK EXPLORATION
    ========================================================================== */
 const tmpTargetPos = new THREE.Vector3();
 const tmpDelta = new THREE.Vector3();
@@ -1045,7 +1301,7 @@ function updateEntities(dt, elapsed) {
         const nz = isPhoenix
           ? spec.orbitCenter.z + Math.sin(t * 2.0) * (spec.orbitRadiusZ * 0.65)
           : spec.orbitCenter.z + Math.sin(t) * spec.orbitRadiusZ;
-        const ny = spec.orbitAltitude + Math.sin(t * 1.8) * 1.6;
+        const ny = spec.orbitAltitude + Math.sin(t * 1.8) * 2.2;
 
         const vx = nx - ent.root.position.x;
         const vz = nz - ent.root.position.z;
@@ -1054,7 +1310,7 @@ function updateEntities(dt, elapsed) {
           ent.root.rotation.y = lerpAngle(ent.root.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * 5.0));
         }
       } else {
-        ent.root.position.y = spec.orbitAltitude * 0.66 + Math.sin(elapsed * 2.2) * 0.35;
+        ent.root.position.y = spec.orbitAltitude * 0.72 + Math.sin(elapsed * 2.2) * 0.45;
       }
     } else if (spec.kind === 'character') {
       const isJoy = focusedId === spec.id && Math.hypot(joystick.dx, joystick.dy) > 0.08;
@@ -1073,9 +1329,9 @@ function updateEntities(dt, elapsed) {
         let nx = ent.root.position.x + moveX * speed;
         let nz = ent.root.position.z + moveZ * speed;
         const dist = Math.hypot(nx, nz);
-        if (dist > 20.0) {
-          nx = (nx / dist) * 20.0;
-          nz = (nz / dist) * 20.0;
+        if (dist > 52.0) {
+          nx = (nx / dist) * 52.0;
+          nz = (nz / dist) * 52.0;
         }
         const ny = Math.max(WATER_LEVEL - 0.05, getTerrainHeight(nx, nz));
         ent.root.position.set(nx, ny, nz);
@@ -1108,7 +1364,7 @@ function updateEntities(dt, elapsed) {
       }
 
       if (ent.shadowMesh) {
-        ent.shadowMesh.position.set(ent.root.position.x, ent.root.position.y + 0.05, ent.root.position.z);
+        ent.shadowMesh.position.set(ent.root.position.x, ent.root.position.y + 0.06, ent.root.position.z);
       }
     }
   });
@@ -1129,13 +1385,13 @@ function lerpAngle(a, b, t) {
 }
 
 /* ==========================================================================
-   CAMERA FOCUS, TRACKING & AUTO-TOUR
+   CAMERA FOCUS, FREE-EXPLORE HAND GLIDE & GROUND COLLISION CLAMP
    ========================================================================== */
 function getEntityFocusTarget(id) {
   if (id === 'overview') {
     return {
-      target: new THREE.Vector3(0.0, 3.8, -2.5),
-      camPos: new THREE.Vector3(1.5, 8.2, 20.5)
+      target: new THREE.Vector3(-2.0, 5.0, -6.0),
+      camPos: new THREE.Vector3(2.0, 14.0, 36.0)
     };
   }
   const ent = entities[id];
@@ -1143,11 +1399,11 @@ function getEntityFocusTarget(id) {
     const spec = MODEL_SPECS.find((s) => s.id === id);
     if (!spec) return getEntityFocusTarget('overview');
     const gy = spec.kind === 'flyer' ? spec.orbitAltitude : getTerrainHeight(spec.home.x, spec.home.z);
-    const t = new THREE.Vector3(spec.home.x, gy + (spec.targetYOffset || 2.2), spec.home.z);
+    const t = new THREE.Vector3(spec.home.x, gy + (spec.targetYOffset || 2.5), spec.home.z);
     return { target: t, camPos: t.clone().add(spec.cameraOffset) };
   }
   const base = ent.focusPos ? ent.focusPos.clone() : ent.root.position.clone();
-  const target = base.add(new THREE.Vector3(0, ent.spec.targetYOffset || 2.2, 0));
+  const target = base.add(new THREE.Vector3(0, ent.spec.targetYOffset || 2.5, 0));
   return { target, camPos: target.clone().add(ent.spec.cameraOffset) };
 }
 
@@ -1172,16 +1428,46 @@ controls.addEventListener('start', () => {
 });
 
 function updateCamera(dt) {
-  if (autoTour) {
-    tourTime += dt * 0.2;
-    const radius = 23.0 + Math.sin(tourTime * 0.7) * 3.5;
+  // In Valley overview mode, virtual hand joystick glides the player freely anywhere across the big valley!
+  const joyMag = Math.hypot(joystick.dx, joystick.dy);
+  if (focusedId === 'overview' && joyMag > 0.08) {
+    autoTour = false;
+    cameraTransition = null;
+    camera.getWorldDirection(tmpCamForward);
+    tmpCamForward.y = 0;
+    tmpCamForward.normalize();
+    tmpCamRight.crossVectors(tmpCamForward, THREE.Object3D.DEFAULT_UP).normalize();
+
+    const glideSpeed = 24.0 * dt;
+    const dx = (tmpCamRight.x * joystick.dx + tmpCamForward.x * (-joystick.dy)) * glideSpeed;
+    const dz = (tmpCamRight.z * joystick.dx + tmpCamForward.z * (-joystick.dy)) * glideSpeed;
+
+    const nextTargetX = THREE.MathUtils.clamp(controls.target.x + dx, -58.0, 58.0);
+    const nextTargetZ = THREE.MathUtils.clamp(controls.target.z + dz, -58.0, 58.0);
+    const actualDx = nextTargetX - controls.target.x;
+    const actualDz = nextTargetZ - controls.target.z;
+
+    controls.target.x = nextTargetX;
+    controls.target.z = nextTargetZ;
+    camera.position.x += actualDx;
+    camera.position.z += actualDz;
+
+    // Smoothly track terrain height underneath as you roam the hills
+    const groundUnderTarget = Math.max(WATER_LEVEL, getTerrainHeight(controls.target.x, controls.target.z));
+    const desiredTargetY = groundUnderTarget + 3.2;
+    const dy = (desiredTargetY - controls.target.y) * Math.min(1, dt * 4.5);
+    controls.target.y += dy;
+    camera.position.y += dy;
+  } else if (autoTour) {
+    tourTime += dt * 0.16;
+    const radius = 44.0 + Math.sin(tourTime * 0.7) * 6.0;
     const cx = Math.sin(tourTime) * radius;
     const cz = Math.cos(tourTime) * radius;
-    const cy = 9.5 + Math.sin(tourTime * 1.3) * 3.2;
-    camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 2.2));
-    controls.target.lerp(new THREE.Vector3(0, 4.2, -2.5), Math.min(1, dt * 2.2));
+    const cy = 17.5 + Math.sin(tourTime * 1.2) * 4.5;
+    camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 2.0));
+    controls.target.lerp(new THREE.Vector3(-2.0, 5.5, -6.0), Math.min(1, dt * 2.0));
   } else if (cameraTransition) {
-    cameraTransition.t += dt * 1.6;
+    cameraTransition.t += dt * 1.5;
     const ease = 1 - Math.pow(1 - Math.min(1, cameraTransition.t), 3);
     if (focusedId !== 'overview' && entities[focusedId]) {
       const live = getEntityFocusTarget(focusedId);
@@ -1195,7 +1481,7 @@ function updateCamera(dt) {
     const ent = entities[focusedId];
     if (ent.spec.kind === 'character' || ent.spec.kind === 'flyer') {
       tmpTargetPos.copy(ent.root.position);
-      tmpTargetPos.y += ent.spec.targetYOffset || 2.2;
+      tmpTargetPos.y += ent.spec.targetYOffset || 2.5;
       tmpDelta.subVectors(tmpTargetPos, controls.target);
       const alpha = Math.min(1, dt * 5.0);
       controls.target.addScaledVector(tmpDelta, alpha);
@@ -1208,7 +1494,14 @@ function updateCamera(dt) {
     camera.position.y += (Math.random() - 0.5) * screenShake;
     screenShake = Math.max(0, screenShake - dt * 1.2);
   }
+
   controls.update();
+
+  // Strict terrain floor collision guard — camera can NEVER clip underneath the ground!
+  const camGround = Math.max(WATER_LEVEL, getTerrainHeight(camera.position.x, camera.position.z));
+  if (camera.position.y < camGround + 2.2) {
+    camera.position.y = camGround + 2.2;
+  }
 }
 
 /* ==========================================================================
@@ -1371,9 +1664,7 @@ window.DinoWorld = {
   },
   setRenderActive(active) {
     renderActive = !!active;
-    if (renderActive) {
-      clock.getDelta();
-    }
+    if (renderActive) clock.getDelta();
   }
 };
 
@@ -1382,7 +1673,10 @@ window.DinoWorld = {
    ========================================================================== */
 buildTerrain();
 buildWaterLagoon();
+buildLandmarkFoundations();
+buildPrehistoricForest();
 buildInstancedJungleFerns();
+buildInstancedBoulders();
 setAtmosphere('sunset');
 
 function onResize() {
@@ -1391,7 +1685,7 @@ function onResize() {
   if (!w || !h) return;
   applyQualitySettings();
   camera.aspect = w / h;
-  camera.fov = w < h ? 52 : 42;
+  camera.fov = w < h ? 52 : 44;
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', onResize);
@@ -1408,7 +1702,7 @@ function animate() {
   const elapsed = clock.elapsedTime;
 
   waterUniforms.uTime.value = elapsed;
-  lavaRimLight.intensity = 0.55 + Math.sin(elapsed * 5.2) * 0.2;
+  lavaRimLight.intensity = 0.62 + Math.sin(elapsed * 5.2) * 0.22;
 
   if (!globalPaused) {
     for (let i = 0; i < mixers.length; i++) mixers[i].update(dt);
