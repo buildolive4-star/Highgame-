@@ -50,7 +50,7 @@ data class EntityRuntimeState(
 data class WorldUiState(
     val worldReady: Boolean = false,
     val loadedCount: Int = 0,
-    val totalModels: Int = 8,
+    val totalModels: Int = 13,
     val focusedEntityId: String = "overview",
     val atmosphere: AtmospherePreset = AtmospherePreset.SUNSET,
     val isPaused: Boolean = false,
@@ -78,7 +78,7 @@ object WorldCatalog {
         WorldEntity(
             id = "trex",
             title = "T-Rex",
-            subtitle = "Apex Predator",
+            subtitle = "6-Dino Pack",
             category = EntityCategory.CREATURE,
             accent = MoltenAmber,
             walkable = true,
@@ -87,7 +87,7 @@ object WorldCatalog {
         WorldEntity(
             id = "dragon",
             title = "Fire Dragon",
-            subtitle = "Volcanic Wyrm",
+            subtitle = "5-Dragon Flight",
             category = EntityCategory.FLYER,
             accent = LavaEmber,
             supportsRoamToggle = true
@@ -95,7 +95,7 @@ object WorldCatalog {
         WorldEntity(
             id = "orc",
             title = "Orc Demon",
-            subtitle = "Walking Warrior",
+            subtitle = "3-Warrior Patrol",
             category = EntityCategory.CREATURE,
             accent = PhoenixCrimson,
             walkable = true,
@@ -104,7 +104,7 @@ object WorldCatalog {
         WorldEntity(
             id = "phoenix",
             title = "Phoenix",
-            subtitle = "Solar Sky Bird",
+            subtitle = "3-Phoenix Flock",
             category = EntityCategory.FLYER,
             accent = MoltenGold,
             supportsRoamToggle = true

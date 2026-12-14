@@ -32,115 +32,458 @@ function notifyReady() {
 }
 
 /* ==========================================================================
-   GRAND 350m x 350m PREHISTORIC VALLEY (6 Dinos, 5 Dragons, 3 Phoenixes)
+   WORLD CONSTANTS & EXPANSIVE 350m x 350m PREHISTORIC VALLEY
    ========================================================================== */
 const WATER_LEVEL = -0.6;
-const VOLCANO_POS = { x: -48.0, z: -46.0 };
-const WF1_POS = { x: 34.0, z: -30.0 };
-const WF2_POS = { x: 46.0, z: 4.0 };
+const VOLCANO_POS = { x: -50.0, z: -48.0 };
+const WF1_POS = { x: 35.0, z: -30.0 };
+const WF2_POS = { x: 47.0, z: 4.0 };
+const CAM_START_POS = new THREE.Vector3(6.0, 14.5, 36.0);
+const CAM_START_TARGET = new THREE.Vector3(-4.0, 5.2, -8.0);
+
+function seededRand(seed) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+/* ==========================================================================
+   TERRAIN HEIGHT FUNCTION
+   ========================================================================== */
+function getTerrainHeight(x, z) {
+  let h =
+    Math.sin(x * 0.036) * Math.cos(z * 0.036) * 1.55 +
+    Math.sin(x * 0.095 + z * 0.078) * 0.42 +
+    Math.cos(x * 0.022 - z * 0.025) * 0.85;
+
+  // Flat lush central dinosaur meadow
+  const dMeadow = Math.hypot(x + 2.0, z - 6.0);
+  h *= THREE.MathUtils.smoothstep(dMeadow, 14.0, 36.0);
+
+  // Turquoise waterfall lagoon basin
+  const dLagoon = Math.hypot((x - 27.5) * 0.82, (z + 10.0) * 0.72);
+  if (dLagoon < 24.0) {
+    const t = 1.0 - dLagoon / 24.0;
+    h -= Math.pow(t, 1.45) * 3.7;
+  }
+
+  // Winding prehistoric river flowing south from the lagoon
+  const riverX = 24.5 + Math.sin(z * 0.075) * 6.5;
+  if (z > 2.0 && z < 84.0) {
+    const dr = Math.abs(x - riverX);
+    if (dr < 8.2) {
+      const s = 1.0 - dr / 8.2;
+      h -= s * s * 2.15;
+    }
+  }
+
+  // Solid basalt volcano plateau
+  const dVolc = Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z);
+  if (dVolc < 38.0) {
+    const plateau = 1.0 - THREE.MathUtils.smoothstep(dVolc, 18.0, 38.0);
+    h = THREE.MathUtils.lerp(h, 2.5, plateau);
+  }
+
+  // Sweeping outer mountain rim surrounding the 350m valley
+  const r = Math.hypot(x, z);
+  if (r > 66.0) {
+    const rim = (r - 66.0) / 80.0;
+    const angle = Math.atan2(z, x);
+    const ridges = 0.74 + 0.25 * Math.sin(angle * 7.0) + 0.17 * Math.cos(angle * 13.0);
+    h += Math.pow(rim, 1.52) * 50.0 * ridges;
+  }
+  return h;
+}
+
+function isInCameraCorridor(x, z) {
+  // Keep direct sightline from opening camera to Alpha T-Rex & Volcano clean
+  return x > -4.0 && x < 14.0 && z > 16.0 && z < 44.0;
+}
+
+function isNearWater(x, z) {
+  return getTerrainHeight(x, z) < WATER_LEVEL + 0.45;
+}
+
+function generateScatterSpots({
+  seed,
+  count,
+  minRadius,
+  maxRadius,
+  minSpacing,
+  maxHeight = 16.0,
+  minHeight = WATER_LEVEL + 0.45,
+  avoidVolcano = 27.0,
+  avoidWaterfalls = 12.0,
+  avoidMeadow = 0.0,
+  avoidCamera = true,
+  scaleMin = 0.8,
+  scaleMax = 1.25,
+  ySink = 0.18,
+  anchors = []
+}) {
+  const rand = seededRand(seed);
+  const spots = [];
+
+  for (const a of anchors) {
+    const y = getTerrainHeight(a.x, a.z);
+    spots.push({
+      x: a.x,
+      z: a.z,
+      y,
+      scale: a.scale ?? 1.0,
+      rotY: a.rotY ?? rand() * Math.PI * 2,
+      ySink: a.ySink ?? ySink,
+      tiltX: (rand() - 0.5) * 0.06,
+      tiltZ: (rand() - 0.5) * 0.06
+    });
+  }
+
+  let attempts = 0;
+  const maxAttempts = count * 28;
+  while (spots.length < count && attempts < maxAttempts) {
+    attempts++;
+    const angle = rand() * Math.PI * 2;
+    const r = minRadius + Math.sqrt(rand()) * (maxRadius - minRadius);
+    const x = Math.cos(angle) * r;
+    const z = Math.sin(angle) * r;
+
+    if (avoidCamera && isInCameraCorridor(x, z)) continue;
+    if (avoidMeadow > 0 && Math.hypot(x + 2.0, z - 6.0) < avoidMeadow) continue;
+    if (Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z) < avoidVolcano) continue;
+    if (Math.hypot(x - WF1_POS.x, z - WF1_POS.z) < avoidWaterfalls) continue;
+    if (Math.hypot(x - WF2_POS.x, z - WF2_POS.z) < avoidWaterfalls) continue;
+
+    const y = getTerrainHeight(x, z);
+    if (y < minHeight || y > maxHeight) continue;
+
+    let tooClose = false;
+    for (let i = 0; i < spots.length; i++) {
+      if (Math.hypot(x - spots[i].x, z - spots[i].z) < minSpacing) {
+        tooClose = true;
+        break;
+      }
+    }
+    if (tooClose) continue;
+
+    spots.push({
+      x,
+      z,
+      y,
+      scale: scaleMin + rand() * (scaleMax - scaleMin),
+      rotY: rand() * Math.PI * 2,
+      ySink,
+      tiltX: (rand() - 0.5) * 0.07,
+      tiltZ: (rand() - 0.5) * 0.07
+    });
+  }
+  return spots;
+}
+
+/* ==========================================================================
+   CURATED ECOSYSTEM TERRITORIES & SCATTER PLANS
+   ========================================================================== */
+// 6 T-Rex dinosaurs spread naturally across the valley
+const TREX_TERRITORIES = [
+  { x: -4.0, z: 7.0, centerX: -4.0, centerZ: 5.0, rx: 14.0, rz: 10.0, speed: 0.16, scale: 1.04, phase: 0.3, yaw: 0.45 },
+  { x: -24.0, z: 16.0, centerX: -24.0, centerZ: 14.0, rx: 12.0, rz: 10.0, speed: 0.14, scale: 0.94, phase: 1.8, yaw: 1.1 },
+  { x: 10.0, z: -12.0, centerX: 8.0, centerZ: -14.0, rx: 10.0, rz: 9.0, speed: 0.15, scale: 0.92, phase: 3.1, yaw: -0.9 },
+  { x: -12.0, z: 32.0, centerX: -12.0, centerZ: 30.0, rx: 13.0, rz: 9.5, speed: 0.13, scale: 0.88, phase: 4.4, yaw: 2.2 },
+  { x: -18.0, z: -20.0, centerX: -16.0, centerZ: -20.0, rx: 11.0, rz: 8.5, speed: 0.15, scale: 1.0, phase: 5.5, yaw: 0.1 },
+  { x: 18.0, z: 28.0, centerX: 16.0, centerZ: 28.0, rx: 9.0, rz: 9.0, speed: 0.18, scale: 0.78, phase: 2.4, yaw: -1.6 }
+];
+
+// 5 Fire Dragons soaring at staggered altitudes & wide scenic loops
+const DRAGON_ROUTES = [
+  { cx: -16.0, cz: -18.0, rx: 32.0, rz: 24.0, alt: 21.0, speed: 0.24, scale: 1.08, phase: 0.2, bob: 2.2 },
+  { cx: -32.0, cz: -34.0, rx: 28.0, rz: 26.0, alt: 27.5, speed: 0.21, scale: 1.0, phase: 1.6, bob: 2.6 },
+  { cx: 6.0, cz: -6.0, rx: 36.0, rz: 28.0, alt: 17.5, speed: 0.26, scale: 0.94, phase: 3.0, bob: 1.9 },
+  { cx: -8.0, cz: 16.0, rx: 34.0, rz: 22.0, alt: 24.0, speed: 0.22, scale: 0.9, phase: 4.3, bob: 2.4 },
+  { cx: 18.0, cz: -24.0, rx: 30.0, rz: 25.0, alt: 30.0, speed: 0.19, scale: 1.12, phase: 5.4, bob: 2.8 }
+];
+
+// 3 Phoenix birds gracefully looping above the waterfalls, lagoon, and blossom grove
+const PHOENIX_ROUTES = [
+  { cx: 24.0, cz: -12.0, rx: 20.0, rz: 15.0, alt: 14.5, speed: 0.34, scale: 1.05, phase: 0.5, bob: 1.8 },
+  { cx: 10.0, cz: 4.0, rx: 24.0, rz: 16.0, alt: 17.5, speed: 0.3, scale: 0.95, phase: 2.6, bob: 2.0 },
+  { cx: 34.0, cz: -4.0, rx: 18.0, rz: 14.0, alt: 12.8, speed: 0.36, scale: 0.9, phase: 4.7, bob: 1.6 }
+];
+
+// 3 Orc Demon Warriors patrolling trails and lagoon camp
+const ORC_TERRITORIES = [
+  { x: 9.0, z: 12.0, centerX: 8.5, centerZ: 10.5, rx: 9.5, rz: 8.0, speed: 0.22, scale: 1.04, phase: 0.4, yaw: -0.7 },
+  { x: -16.0, z: 8.0, centerX: -16.0, centerZ: 7.0, rx: 8.5, rz: 7.5, speed: 0.2, scale: 0.96, phase: 2.5, yaw: 1.2 },
+  { x: 14.0, z: -24.0, centerX: 13.0, centerZ: -24.0, rx: 8.0, rz: 7.0, speed: 0.24, scale: 0.92, phase: 4.6, yaw: -1.8 }
+];
+
+// 10 swaying Red Ginger tropical plants around lagoon shores, meadow trails, and waterfalls
+const FLORA_PLACEMENTS = [
+  { x: 14.0, z: 7.0, scale: 1.08, rot: 0.3 },
+  { x: 12.2, z: 4.5, scale: 0.9, rot: 1.4 },
+  { x: 16.4, z: 9.2, scale: 0.95, rot: 2.5 },
+  { x: 18.5, z: -2.0, scale: 1.0, rot: 0.8 },
+  { x: 15.2, z: -16.5, scale: 1.05, rot: 3.9 },
+  { x: -11.5, z: 14.5, scale: 0.92, rot: 2.1 },
+  { x: -14.0, z: 11.8, scale: 0.85, rot: 4.8 },
+  { x: 3.5, z: 19.0, scale: 0.96, rot: 1.1 },
+  { x: 26.5, z: -25.5, scale: 1.1, rot: 5.2 },
+  { x: 34.5, z: 10.5, scale: 0.95, rot: 3.1 }
+];
+
+// Abundant GPU-instanced scatter coordinates for all 5 new GLB props
+const YARD_GRASS_SPOTS = generateScatterSpots({
+  seed: 101,
+  count: 72,
+  minRadius: 3.0,
+  maxRadius: 68.0,
+  minSpacing: 5.2,
+  maxHeight: 11.0,
+  minHeight: WATER_LEVEL + 0.35,
+  avoidVolcano: 25.0,
+  avoidWaterfalls: 9.0,
+  avoidMeadow: 0.0,
+  avoidCamera: false,
+  scaleMin: 0.85,
+  scaleMax: 1.55,
+  ySink: 0.12,
+  anchors: [
+    { x: -2.0, z: -4.0, scale: 1.15 },
+    { x: 3.5, z: 6.5, scale: 1.25 },
+    { x: -9.0, z: 10.0, scale: 1.3 },
+    { x: 9.5, z: 15.0, scale: 1.18 },
+    { x: -5.5, z: 16.0, scale: 1.22 },
+    { x: 12.0, z: -6.0, scale: 1.2 },
+    { x: -14.0, z: 3.0, scale: 1.35 },
+    { x: 4.0, z: 24.0, scale: 1.25 }
+  ]
+});
+
+const JUNGLE_TREE_SPOTS = generateScatterSpots({
+  seed: 202,
+  count: 36,
+  minRadius: 15.0,
+  maxRadius: 72.0,
+  minSpacing: 9.2,
+  maxHeight: 17.0,
+  minHeight: WATER_LEVEL + 0.65,
+  avoidVolcano: 28.0,
+  avoidWaterfalls: 11.5,
+  avoidMeadow: 15.0,
+  avoidCamera: true,
+  scaleMin: 0.82,
+  scaleMax: 1.32,
+  ySink: 0.35,
+  anchors: [
+    { x: -22.0, z: 2.0, scale: 1.12 },
+    { x: -28.0, z: 22.0, scale: 1.18 },
+    { x: -34.0, z: -8.0, scale: 1.08 },
+    { x: 24.0, z: -34.0, scale: 1.15 },
+    { x: 42.0, z: -14.0, scale: 1.05 },
+    { x: 36.0, z: 22.0, scale: 1.2 },
+    { x: -16.0, z: 38.0, scale: 1.15 },
+    { x: 14.0, z: 38.0, scale: 1.1 }
+  ]
+});
+
+const PINK_TREE_SPOTS = generateScatterSpots({
+  seed: 303,
+  count: 16,
+  minRadius: 14.0,
+  maxRadius: 62.0,
+  minSpacing: 13.5,
+  maxHeight: 13.5,
+  minHeight: WATER_LEVEL + 0.55,
+  avoidVolcano: 30.0,
+  avoidWaterfalls: 12.0,
+  avoidMeadow: 13.5,
+  avoidCamera: true,
+  scaleMin: 0.85,
+  scaleMax: 1.22,
+  ySink: 0.3,
+  anchors: [
+    { x: 16.0, z: -14.0, scale: 1.08 },
+    { x: -18.0, z: -12.0, scale: 1.0 },
+    { x: 18.0, z: 16.0, scale: 1.05 },
+    { x: -26.0, z: 28.0, scale: 1.12 },
+    { x: 2.0, z: -28.0, scale: 1.06 },
+    { x: 38.0, z: -18.0, scale: 0.96 }
+  ]
+});
+
+// 7 colossal Ancient World Trees (99k verts each, GPU instanced = 1 draw call!)
+const ANCIENT_TREE_SPOTS = [
+  { x: -16.0, z: 18.0, scale: 1.04, rotY: 0.4, ySink: 0.55 },
+  { x: -34.0, z: 8.0, scale: 1.16, rotY: 1.9, ySink: 0.65 },
+  { x: 8.0, z: -34.0, scale: 1.12, rotY: 3.1, ySink: 0.6 },
+  { x: 32.0, z: 32.0, scale: 1.08, rotY: 4.5, ySink: 0.55 },
+  { x: -26.0, z: 42.0, scale: 1.22, rotY: 2.4, ySink: 0.7 },
+  { x: 46.0, z: -24.0, scale: 1.05, rotY: 5.4, ySink: 0.6 },
+  { x: -46.0, z: 26.0, scale: 1.18, rotY: 1.1, ySink: 0.65 }
+].map((p) => ({ ...p, y: getTerrainHeight(p.x, p.z), tiltX: 0, tiltZ: 0 }));
+
+const ROCK_PILE_SPOTS = generateScatterSpots({
+  seed: 404,
+  count: 30,
+  minRadius: 9.0,
+  maxRadius: 68.0,
+  minSpacing: 8.5,
+  maxHeight: 16.0,
+  minHeight: WATER_LEVEL - 0.15,
+  avoidVolcano: 20.0,
+  avoidWaterfalls: 6.5,
+  avoidMeadow: 9.5,
+  avoidCamera: true,
+  scaleMin: 0.72,
+  scaleMax: 1.45,
+  ySink: 0.25,
+  anchors: [
+    { x: 7.5, z: -7.0, scale: 1.05 },
+    { x: WF1_POS.x - 8.5, z: WF1_POS.z + 4.0, scale: 1.35 },
+    { x: WF1_POS.x + 8.0, z: WF1_POS.z + 5.5, scale: 1.28 },
+    { x: WF2_POS.x - 6.0, z: WF2_POS.z + 7.5, scale: 1.3 },
+    { x: WF2_POS.x - 5.0, z: WF2_POS.z - 8.5, scale: 1.22 },
+    { x: VOLCANO_POS.x + 22.0, z: VOLCANO_POS.z + 18.0, scale: 1.5 },
+    { x: VOLCANO_POS.x + 16.0, z: VOLCANO_POS.z + 25.0, scale: 1.38 },
+    { x: -12.0, z: -4.0, scale: 0.95 }
+  ]
+});
 
 const MODEL_SPECS = [
   {
     id: 'trex',
-    name: 'T-Rex Alpha',
+    name: 'T-Rex Pack (x6)',
     url: 'https://appassets.androidplatform.net/assets/models/trex.glb',
-    targetHeight: 7.2,
+    targetHeight: 7.0,
     kind: 'character',
     walkable: true,
-    home: { x: -4.0, z: 6.0 },
-    patrolCenter: { x: -3.0, z: 5.0 },
-    patrolRadiusX: 16.0,
-    patrolRadiusZ: 12.0,
-    patrolSpeed: 0.15,
-    walkSpeed: 6.5,
-    runSpeed: 12.0,
+    home: { x: TREX_TERRITORIES[0].x, z: TREX_TERRITORIES[0].z },
+    territories: TREX_TERRITORIES,
+    walkSpeed: 6.8,
+    runSpeed: 12.5,
     defaultRoam: true,
-    initialYaw: 0.35,
     preferredClip: 'Walk',
-    cameraOffset: new THREE.Vector3(11.0, 5.0, 12.5),
-    targetYOffset: 3.3,
-    shadowRadius: 4.0,
-    clones: 5 // Total 6 dinosaurs!
+    cameraOffset: new THREE.Vector3(10.5, 4.8, 12.2),
+    targetYOffset: 3.2,
+    shadowRadius: 3.8
   },
   {
     id: 'volcano',
     name: 'Erupting Volcano',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228373/volcano_erupting_animated.glb',
-    targetHeight: 38.0,
+    targetHeight: 40.0,
     kind: 'landmark',
     landmarkStyle: 'volcano',
     walkable: false,
     home: { x: VOLCANO_POS.x, z: VOLCANO_POS.z },
     ySink: 3.0,
     rotationY: 0.52,
-    cameraOffset: new THREE.Vector3(36.0, 19.0, 40.0),
-    targetYOffset: 14.0
+    cameraOffset: new THREE.Vector3(36.0, 18.5, 40.0),
+    targetYOffset: 14.5
+  },
+  {
+    id: 'yard_grass',
+    name: 'Lush Valley Grass',
+    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796663171/yard_grass-reduced.glb',
+    targetHeight: 1.65,
+    kind: 'instanced_prop',
+    windAmp: 0.08,
+    spots: YARD_GRASS_SPOTS,
+    home: { x: YARD_GRASS_SPOTS[0].x, z: YARD_GRASS_SPOTS[0].z },
+    cameraOffset: new THREE.Vector3(6.0, 2.8, 7.2),
+    targetYOffset: 1.0
+  },
+  {
+    id: 'jungle_tree',
+    name: 'Jungle Canopy Forest',
+    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796674232/tree_3d_model-reduced.glb',
+    targetHeight: 15.5,
+    kind: 'instanced_prop',
+    windAmp: 0.22,
+    spots: JUNGLE_TREE_SPOTS,
+    home: { x: JUNGLE_TREE_SPOTS[0].x, z: JUNGLE_TREE_SPOTS[0].z },
+    cameraOffset: new THREE.Vector3(12.0, 5.5, 13.5),
+    targetYOffset: 5.5
   },
   {
     id: 'dragon',
-    name: 'Fire Dragon Squad',
+    name: 'Fire Dragon Flight (x5)',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797192581/dragon_with_fire.glb',
-    targetHeight: 8.5,
+    targetHeight: 8.2,
     kind: 'flyer',
     walkable: false,
-    home: { x: -18.0, z: -20.0 },
-    orbitCenter: { x: -15.0, z: -16.0 },
-    orbitRadiusX: 32.0,
-    orbitRadiusZ: 24.0,
-    orbitAltitude: 20.0,
-    orbitSpeed: 0.24,
+    home: { x: -16.0, z: -18.0 },
+    routes: DRAGON_ROUTES,
+    orbitAltitude: 21.0,
     defaultRoam: true,
     preferredClip: 'fly',
     cameraOffset: new THREE.Vector3(13.5, 4.8, 14.5),
-    targetYOffset: 3.5,
-    clones: 4 // Total 5 dragons!
+    targetYOffset: 3.4
+  },
+  {
+    id: 'pink_tree',
+    name: 'Pink Blossom Grove',
+    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796663171/laying_under_a_tree_with_pink_leaves_and_wind.glb',
+    targetHeight: 13.5,
+    kind: 'instanced_prop',
+    keepHeroAnimated: true,
+    windAmp: 0.28,
+    spots: PINK_TREE_SPOTS,
+    home: { x: PINK_TREE_SPOTS[0].x, z: PINK_TREE_SPOTS[0].z },
+    cameraOffset: new THREE.Vector3(10.5, 4.8, 11.5),
+    targetYOffset: 4.8
+  },
+  {
+    id: 'rock_pile',
+    name: 'Basalt Stone Piles',
+    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796674319/rock_pile_3d_model.glb',
+    targetHeight: 4.4,
+    kind: 'instanced_prop',
+    windAmp: 0.0,
+    spots: ROCK_PILE_SPOTS,
+    home: { x: ROCK_PILE_SPOTS[0].x, z: ROCK_PILE_SPOTS[0].z },
+    cameraOffset: new THREE.Vector3(7.5, 3.2, 8.5),
+    targetYOffset: 2.0
   },
   {
     id: 'orc',
-    name: 'Orc Warrior',
+    name: 'Orc Demon Patrol (x3)',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228281/orc_warrior_rigged_animated.glb',
-    targetHeight: 3.8,
+    targetHeight: 3.7,
     kind: 'character',
     walkable: true,
-    home: { x: 10.0, z: 12.5 },
-    patrolCenter: { x: 9.0, z: 11.0 },
-    patrolRadiusX: 11.0,
-    patrolRadiusZ: 9.0,
-    patrolSpeed: 0.22,
-    walkSpeed: 5.2,
-    runSpeed: 9.2,
+    home: { x: ORC_TERRITORIES[0].x, z: ORC_TERRITORIES[0].z },
+    territories: ORC_TERRITORIES,
+    walkSpeed: 5.4,
+    runSpeed: 9.6,
     defaultRoam: true,
-    initialYaw: -0.6,
     preferredClip: 'walk',
     cameraOffset: new THREE.Vector3(6.2, 3.0, 7.2),
     targetYOffset: 1.9,
-    shadowRadius: 1.9,
-    clones: 2 // Total 3 orcs
+    shadowRadius: 1.85
   },
   {
     id: 'phoenix',
-    name: 'Phoenix Flock',
+    name: 'Phoenix Flock (x3)',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228597/phoenix_rigged_animated.glb',
     targetHeight: 4.0,
     kind: 'flyer',
+    isPhoenix: true,
     walkable: false,
     home: { x: 24.0, z: -12.0 },
-    orbitCenter: { x: 22.0, z: -12.0 },
-    orbitRadiusX: 20.0,
-    orbitRadiusZ: 15.0,
+    routes: PHOENIX_ROUTES,
     orbitAltitude: 14.5,
-    orbitSpeed: 0.34,
     defaultRoam: true,
     preferredClip: 'fly',
     cameraOffset: new THREE.Vector3(7.5, 2.8, 8.2),
-    targetYOffset: 1.8,
-    clones: 2 // Total 3 phoenixes!
+    targetYOffset: 1.8
   },
   {
     id: 'waterfall_leveled',
     name: 'Twin Falls',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228438/waterfall_realistic_leveled.glb',
-    targetHeight: 18.5,
+    targetHeight: 19.0,
     kind: 'landmark',
     landmarkStyle: 'waterfall',
     walkable: false,
@@ -154,7 +497,7 @@ const MODEL_SPECS = [
     id: 'waterfall_animated',
     name: 'Lagoon Fall',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228666/waterfall_animated.glb',
-    targetHeight: 16.0,
+    targetHeight: 16.5,
     kind: 'landmark',
     landmarkStyle: 'waterfall',
     walkable: false,
@@ -166,9 +509,9 @@ const MODEL_SPECS = [
   },
   {
     id: 'flora',
-    name: 'Red Ginger',
+    name: 'Red Ginger Grove',
     url: 'https://res.cloudinary.com/shvathrw/image/upload/v1797228184/red_ginger_plant_rigged_animated.glb',
-    targetHeight: 3.4,
+    targetHeight: 3.3,
     kind: 'flora',
     walkable: false,
     home: { x: 14.0, z: 7.0 },
@@ -177,106 +520,20 @@ const MODEL_SPECS = [
   },
   {
     id: 'ancient_tree',
-    name: 'Ancient World Tree',
+    name: 'Ancient World Trees',
     url: 'https://appassets.androidplatform.net/assets/models/ancient_tree.glb',
     targetHeight: 22.0,
-    kind: 'prop',
-    walkable: false,
-    home: { x: -14.0, z: 16.0 },
-    cameraOffset: new THREE.Vector3(12.0, 6.0, 14.0),
-    targetYOffset: 7.5
-  },
-  {
-    id: 'pink_tree',
-    name: 'Pink Blossom Tree',
-    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796663171/laying_under_a_tree_with_pink_leaves_and_wind.glb',
-    targetHeight: 14.0,
-    kind: 'prop',
-    walkable: false,
-    home: { x: 16.0, z: -14.0 },
-    cameraOffset: new THREE.Vector3(10.0, 4.5, 11.0),
-    targetYOffset: 5.0
-  },
-  {
-    id: 'jungle_tree',
-    name: 'Jungle Canopy Tree',
-    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796674232/tree_3d_model-reduced.glb',
-    targetHeight: 16.0,
-    kind: 'prop',
-    walkable: false,
-    home: { x: -22.0, z: 2.0 },
-    cameraOffset: new THREE.Vector3(11.0, 5.0, 12.0),
-    targetYOffset: 5.5
-  },
-  {
-    id: 'rock_pile',
-    name: 'Basalt Rock Pile',
-    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796674319/rock_pile_3d_model.glb',
-    targetHeight: 5.5,
-    kind: 'prop',
-    walkable: false,
-    home: { x: 6.0, z: -6.0 },
-    cameraOffset: new THREE.Vector3(7.0, 3.0, 8.0),
-    targetYOffset: 2.2
-  },
-  {
-    id: 'yard_grass',
-    name: 'Jungle Grass Patch',
-    url: 'https://res.cloudinary.com/qv3ejner/image/upload/v1796663171/yard_grass-reduced.glb',
-    targetHeight: 2.8,
-    kind: 'prop',
-    walkable: false,
-    home: { x: -2.0, z: -4.0 },
-    cameraOffset: new THREE.Vector3(6.0, 2.5, 7.0),
-    targetYOffset: 1.2
+    kind: 'instanced_prop',
+    windAmp: 0.36,
+    spots: ANCIENT_TREE_SPOTS,
+    home: { x: ANCIENT_TREE_SPOTS[0].x, z: ANCIENT_TREE_SPOTS[0].z },
+    cameraOffset: new THREE.Vector3(14.0, 7.5, 16.5),
+    targetYOffset: 8.5
   }
 ];
 
 /* ==========================================================================
-   TERRAIN HEIGHT FUNCTION
-   ========================================================================== */
-function getTerrainHeight(x, z) {
-  let h =
-    Math.sin(x * 0.038) * Math.cos(z * 0.038) * 1.6 +
-    Math.sin(x * 0.1 + z * 0.08) * 0.45 +
-    Math.cos(x * 0.022 - z * 0.026) * 0.9;
-
-  const dMeadow = Math.hypot(x + 2.0, z - 6.0);
-  h *= THREE.MathUtils.smoothstep(dMeadow, 12.0, 32.0);
-
-  const dLagoon = Math.hypot((x - 26.5) * 0.8, (z + 10.0) * 0.7);
-  if (dLagoon < 24.0) {
-    const t = 1.0 - dLagoon / 24.0;
-    h -= Math.pow(t, 1.4) * 3.6;
-  }
-
-  const riverX = 24.0 + Math.sin(z * 0.08) * 6.0;
-  if (z > 2.0 && z < 80.0) {
-    const dr = Math.abs(x - riverX);
-    if (dr < 8.0) {
-      const s = 1.0 - dr / 8.0;
-      h -= s * s * 2.1;
-    }
-  }
-
-  const dVolc = Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z);
-  if (dVolc < 38.0) {
-    const plateau = 1.0 - THREE.MathUtils.smoothstep(dVolc, 18.0, 38.0);
-    h = THREE.MathUtils.lerp(h, 2.4, plateau);
-  }
-
-  const r = Math.hypot(x, z);
-  if (r > 62.0) {
-    const rim = (r - 62.0) / 78.0;
-    const angle = Math.atan2(z, x);
-    const ridges = 0.72 + 0.26 * Math.sin(angle * 7.0) + 0.18 * Math.cos(angle * 13.0);
-    h += Math.pow(rim, 1.5) * 48.0 * ridges;
-  }
-  return h;
-}
-
-/* ==========================================================================
-   RENDERER & CAMERA
+   RENDERER, CAMERA & TOUCH CONTROLS
    ========================================================================== */
 const canvas = document.getElementById('scene-canvas');
 const renderer = new THREE.WebGLRenderer({
@@ -288,54 +545,98 @@ const renderer = new THREE.WebGLRenderer({
 
 let hdMode = false;
 function applyQualitySettings() {
-  const maxDpr = hdMode ? Math.min(window.devicePixelRatio || 1, 1.65) : 1.0;
+  const maxDpr = hdMode ? Math.min(window.devicePixelRatio || 1, 1.55) : 1.0;
   renderer.setPixelRatio(maxDpr);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 }
 
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = false;
 applyQualitySettings();
 
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.35, 450);
-camera.position.set(2.0, 15.0, 38.0);
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.4, 460);
+camera.position.copy(CAM_START_POS);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.dampingFactor = 0.085;
-controls.rotateSpeed = 0.72;
-controls.zoomSpeed = 1.0;
-controls.panSpeed = 0.9;
+controls.dampingFactor = 0.08;
+controls.rotateSpeed = 0.78;
+controls.zoomSpeed = 1.05;
+controls.panSpeed = 0.95;
 controls.screenSpacePanning = false;
-controls.maxPolarAngle = Math.PI * 0.455;
+controls.maxPolarAngle = Math.PI * 0.46;
 controls.minPolarAngle = 0.14;
 controls.minDistance = 4.5;
-controls.maxDistance = 100.0;
-controls.target.set(-2.0, 5.0, -6.0);
+controls.maxDistance = 105.0;
+controls.target.copy(CAM_START_TARGET);
 controls.update();
 
-// Rich lighting rig with enhanced vibrant fill
-const hemiLight = new THREE.HemisphereLight(0xffebd2, 0x2a3d2e, 1.15);
+// Balanced cinematic lighting rig
+const hemiLight = new THREE.HemisphereLight(0xffebd2, 0x2a3d2e, 1.1);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xffc988, 2.5);
+const sunLight = new THREE.DirectionalLight(0xffc988, 2.35);
 sunLight.position.set(-38, 45, 36);
 scene.add(sunLight);
 
-const fillLight = new THREE.DirectionalLight(0x71def0, 0.85);
-fillLight.position.set(45, 22, -26);
+const fillLight = new THREE.DirectionalLight(0x74dff2, 0.75);
+fillLight.position.set(48, 24, -26);
 scene.add(fillLight);
 
-const lavaRimLight = new THREE.DirectionalLight(0xff5e24, 0.85);
-lavaRimLight.position.set(-48, 20, -46);
+const lavaRimLight = new THREE.DirectionalLight(0xff5a1f, 0.85);
+lavaRimLight.position.set(VOLCANO_POS.x, 22, VOLCANO_POS.z);
 scene.add(lavaRimLight);
 
+let baseLavaIntensity = 0.85;
+
 /* ==========================================================================
-   PROCEDURAL TEXTURES & VOLCANO ENHANCEMENT
+   SHARED WIND UNIFORMS FOR GPU-INSTANCED TREES & GRASS
+   ========================================================================== */
+const windUniforms = {
+  uTime: { value: 0 },
+  uWind: { value: 1.0 }
+};
+
+function applyWindSwayMaterial(mat, localMinY, localHeight, localWindAmp) {
+  if (!mat || localWindAmp <= 0.0001) return mat;
+  const cloned = mat.clone();
+  cloned.customProgramCacheKey = () => `wind_sway_${localWindAmp.toFixed(4)}_${localMinY.toFixed(2)}`;
+  cloned.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = windUniforms.uTime;
+    shader.uniforms.uWind = windUniforms.uWind;
+    shader.uniforms.uMinY = { value: localMinY };
+    shader.uniforms.uHeight = { value: Math.max(localHeight, 0.01) };
+    shader.uniforms.uWindAmp = { value: localWindAmp };
+
+    shader.vertexShader =
+      `uniform float uTime;\nuniform float uWind;\nuniform float uMinY;\nuniform float uHeight;\nuniform float uWindAmp;\n` +
+      shader.vertexShader;
+
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       float wH = clamp((position.y - uMinY) / uHeight, 0.0, 1.0);
+       float wBend = wH * wH;
+       #ifdef USE_INSTANCING
+         vec2 wSeed = vec2(instanceMatrix[3][0], instanceMatrix[3][2]) * 0.19;
+       #else
+         vec2 wSeed = vec2(modelMatrix[3][0], modelMatrix[3][2]) * 0.19;
+       #endif
+       float wPh = wSeed.x * 2.3 + wSeed.y * 1.7 + position.x * 0.85 + position.z * 0.65;
+       transformed.x += (sin(uTime * 1.15 + wPh) * 0.62 + sin(uTime * 2.35 + wPh * 1.65) * 0.24) * uWindAmp * uWind * wBend;
+       transformed.z += cos(uTime * 0.92 + wPh * 1.25) * uWindAmp * 0.72 * uWind * wBend;
+      `
+    );
+  };
+  return cloned;
+}
+
+/* ==========================================================================
+   PROCEDURAL TEXTURES (TERRAIN, BASALT ROCK, PARTICLES)
    ========================================================================== */
 function createTerrainDetailTexture() {
   const size = 256;
@@ -343,14 +644,14 @@ function createTerrainDetailTexture() {
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#a0a0a0';
+  ctx.fillStyle = '#9a9a9a';
   ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 4800; i++) {
+  for (let i = 0; i < 5200; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const r = 0.8 + Math.random() * 2.5;
-    const v = 132 + Math.floor((Math.random() - 0.5) * 64);
-    ctx.fillStyle = `rgb(${v},${v + 5},${v - 2})`;
+    const r = 0.7 + Math.random() * 2.4;
+    const v = 126 + Math.floor((Math.random() - 0.5) * 66);
+    ctx.fillStyle = `rgb(${v},${v + 6},${v - 3})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -358,12 +659,12 @@ function createTerrainDetailTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(36, 36);
+  tex.repeat.set(42, 42);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-function createRockTexture(baseHex, accentHex) {
+function createRockTexture(baseHex, accentHex, streakHex) {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = size;
@@ -371,9 +672,9 @@ function createRockTexture(baseHex, accentHex) {
   const ctx = c.getContext('2d');
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 900; i++) {
-    ctx.fillStyle = i % 3 === 0 ? accentHex : 'rgba(0,0,0,0.25)';
-    ctx.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 8, 2 + Math.random() * 6);
+  for (let i = 0; i < 950; i++) {
+    ctx.fillStyle = i % 5 === 0 ? accentHex : i % 2 === 0 ? 'rgba(0,0,0,0.34)' : streakHex;
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 9, 2 + Math.random() * 6);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -390,7 +691,7 @@ function createSoftCircleTexture(innerColor, outerColor) {
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
   g.addColorStop(0, innerColor);
-  g.addColorStop(0.55, innerColor.replace(/[\d.]+\)$/, '0.35)'));
+  g.addColorStop(0.52, innerColor.replace(/[\d.]+\)$/, '0.35)'));
   g.addColorStop(1, outerColor);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -399,11 +700,12 @@ function createSoftCircleTexture(innerColor, outerColor) {
   return tex;
 }
 
-const contactShadowTex = createSoftCircleTexture('rgba(5, 8, 10, 0.6)', 'rgba(5, 8, 10, 0.0)');
-const emberGlowTex = createSoftCircleTexture('rgba(255, 165, 60, 0.95)', 'rgba(255, 70, 10, 0.0)');
-const mistGlowTex = createSoftCircleTexture('rgba(215, 248, 255, 0.36)', 'rgba(180, 235, 255, 0.0)');
-const volcanicRockTex = createRockTexture('#382822', 'rgba(220, 75, 25, 0.45)');
-const mossyCliffTex = createRockTexture('#4a4238', 'rgba(64, 115, 60, 0.45)');
+const contactShadowTex = createSoftCircleTexture('rgba(5, 8, 10, 0.56)', 'rgba(5, 8, 10, 0.0)');
+const emberGlowTex = createSoftCircleTexture('rgba(255, 165, 60, 0.95)', 'rgba(255, 65, 10, 0.0)');
+const mistGlowTex = createSoftCircleTexture('rgba(220, 248, 255, 0.36)', 'rgba(180, 235, 255, 0.0)');
+const pollenGlowTex = createSoftCircleTexture('rgba(255, 224, 150, 0.85)', 'rgba(255, 180, 120, 0.0)');
+const volcanicBasaltTex = createRockTexture('#1c1716', 'rgba(225, 78, 22, 0.55)', 'rgba(42, 34, 32, 0.55)');
+const mossyCliffTex = createRockTexture('#3c3730', 'rgba(56, 104, 52, 0.42)', 'rgba(28, 25, 22, 0.45)');
 
 function createContactShadow(radius) {
   const mesh = new THREE.Mesh(
@@ -421,7 +723,7 @@ function createContactShadow(radius) {
 }
 
 /* ==========================================================================
-   SKY DOME
+   SKY DOME & ATMOSPHERES (BALANCED FOR BOTH LIGHT NOON & SUNSET)
    ========================================================================== */
 const skyUniforms = {
   topColor: { value: new THREE.Color(0x162544) },
@@ -433,7 +735,7 @@ const skyUniforms = {
 };
 
 const skyDome = new THREE.Mesh(
-  new THREE.SphereGeometry(260, 22, 16),
+  new THREE.SphereGeometry(270, 22, 16),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -464,8 +766,8 @@ const skyDome = new THREE.Mesh(
           col = mix(bottomColor, midColor, smoothstep(0.0, 0.24, h));
           col = mix(col, topColor, smoothstep(0.20, 0.78, h));
           float sunAmt = max(dot(dir, normalize(sunDir)), 0.0);
-          col += sunColor * pow(sunAmt, 36.0) * 0.85;
-          col += sunColor * pow(sunAmt, 5.0) * 0.22;
+          col += sunColor * pow(sunAmt, 38.0) * 0.82;
+          col += sunColor * pow(sunAmt, 5.0) * 0.20;
         }
         gl_FragColor = vec4(col, 1.0);
       }
@@ -477,31 +779,31 @@ scene.add(skyDome);
 const ATMOSPHERES = {
   sunset: {
     top: 0x162544, mid: 0xb84c28, bottom: 0xf4aa5e,
-    fog: 0x3f2b24, fogDensity: 0.0052,
-    sun: 0xffc37d, sunInt: 2.4, sunPos: [-38, 38, 34],
-    hemiSky: 0xffebd2, hemiGround: 0x2a3d2e, hemiInt: 1.15,
-    lavaInt: 0.85, exposure: 1.18
+    fog: 0x3e2b24, fogDensity: 0.0048,
+    sun: 0xffc37d, sunInt: 2.35, sunPos: [-38, 38, 34],
+    hemiSky: 0xffebd2, hemiGround: 0x263b2a, hemiInt: 1.08,
+    lavaInt: 0.9, exposure: 1.14
   },
   noon: {
-    top: 0x1d70b8, mid: 0x67c0de, bottom: 0xd6efe8,
-    fog: 0x7cb8b6, fogDensity: 0.004,
-    sun: 0xfff8e6, sunInt: 2.75, sunPos: [30, 55, 26],
-    hemiSky: 0xe6f7ff, hemiGround: 0x2f5434, hemiInt: 1.28,
-    lavaInt: 0.4, exposure: 1.2
+    top: 0x1e6eb8, mid: 0x6ac0e0, bottom: 0xd4efe8,
+    fog: 0x82b8b6, fogDensity: 0.0036,
+    sun: 0xfff5e0, sunInt: 2.35, sunPos: [32, 54, 28],
+    hemiSky: 0xdcf4ff, hemiGround: 0x26482b, hemiInt: 1.02,
+    lavaInt: 0.55, exposure: 1.06
   },
   volcanic: {
-    top: 0x0a0d16, mid: 0x471914, bottom: 0xa63817,
-    fog: 0x241311, fogDensity: 0.0068,
-    sun: 0xff7c47, sunInt: 1.75, sunPos: [-42, 26, -28],
-    hemiSky: 0xb55d43, hemiGround: 0x1c171b, hemiInt: 0.92,
-    lavaInt: 1.5, exposure: 1.12
+    top: 0x090c15, mid: 0x451713, bottom: 0xa43616,
+    fog: 0x231210, fogDensity: 0.0062,
+    sun: 0xff7b45, sunInt: 1.75, sunPos: [-42, 26, -28],
+    hemiSky: 0xb05a40, hemiGround: 0x1a1518, hemiInt: 0.9,
+    lavaInt: 1.55, exposure: 1.12
   },
   dawn: {
-    top: 0x25355a, mid: 0x996480, bottom: 0xf5c8a6,
-    fog: 0x504558, fogDensity: 0.0054,
-    sun: 0xffd7ba, sunInt: 2.15, sunPos: [40, 24, -20],
-    hemiSky: 0xe0daf5, hemiGround: 0x2c423a, hemiInt: 1.12,
-    lavaInt: 0.6, exposure: 1.15
+    top: 0x233357, mid: 0x94607c, bottom: 0xf2c5a4,
+    fog: 0x4d4356, fogDensity: 0.005,
+    sun: 0xffd5b6, sunInt: 2.1, sunPos: [40, 26, -20],
+    hemiSky: 0xdcd6f2, hemiGround: 0x283e36, hemiInt: 1.06,
+    lavaInt: 0.7, exposure: 1.12
   }
 };
 
@@ -522,26 +824,27 @@ function setAtmosphere(key) {
   hemiLight.color.setHex(a.hemiSky);
   hemiLight.groundColor.setHex(a.hemiGround);
   hemiLight.intensity = a.hemiInt;
+  baseLavaIntensity = a.lavaInt;
   lavaRimLight.intensity = a.lavaInt;
   renderer.toneMappingExposure = a.exposure;
 }
 
 /* ==========================================================================
-   TERRAIN & WATER
+   TERRAIN, LAGOON & WATERFALL CLIFF ANCHORS
    ========================================================================== */
 function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(350, 350, 92, 92);
+  const geo = new THREE.PlaneGeometry(350, 350, 96, 96);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  const cGrass = new THREE.Color(0x326938);
-  const cLush = new THREE.Color(0x4f8b40);
-  const cTrail = new THREE.Color(0x726248);
-  const cBank = new THREE.Color(0x8a7a5a);
-  const cRock = new THREE.Color(0x4a433c);
-  const cBasalt = new THREE.Color(0x28201f);
-  const cMagma = new THREE.Color(0xc03d16);
+  const cGrass = new THREE.Color(0x2f6434);
+  const cLush = new THREE.Color(0x4a823c);
+  const cTrail = new THREE.Color(0x6e5f46);
+  const cBank = new THREE.Color(0x827354);
+  const cRock = new THREE.Color(0x433d36);
+  const cBasalt = new THREE.Color(0x1f1918);
+  const cMagma = new THREE.Color(0xc93b12);
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -551,22 +854,22 @@ function buildTerrain() {
     pos.setY(i, y);
 
     const dVolc = Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z);
-    const n = 0.5 + 0.5 * Math.sin(x * 0.18) * Math.cos(z * 0.16);
-    const trailCurveX = -4.0 + Math.sin(z * 0.08) * 8.0;
-    const onTrail = Math.abs(x - trailCurveX) < 3.5 && z > -20 && z < 36 && y > WATER_LEVEL + 0.35;
+    const n = 0.5 + 0.5 * Math.sin(x * 0.16) * Math.cos(z * 0.15);
+    const trailCurveX = -4.0 + Math.sin(z * 0.075) * 8.5;
+    const onTrail = Math.abs(x - trailCurveX) < 3.4 && z > -22 && z < 38 && y > WATER_LEVEL + 0.35;
 
     if (y < WATER_LEVEL + 0.25) {
-      tmp.copy(cBank).lerp(cRock, 0.3);
+      tmp.copy(cBank).lerp(cRock, 0.35);
     } else if (dVolc < 38.0) {
       const vt = THREE.MathUtils.clamp(1.0 - dVolc / 38.0, 0, 1);
       const lavaCrack = Math.max(0, Math.sin(x * 0.45 + z * 0.35) * Math.cos(x * 0.28 - z * 0.42));
-      tmp.copy(cBasalt).lerp(cMagma, Math.pow(vt, 1.3) * (0.5 + lavaCrack * 0.5));
+      tmp.copy(cBasalt).lerp(cMagma, Math.pow(vt, 1.35) * (0.45 + lavaCrack * 0.55));
     } else if (y > 6.5) {
       tmp.copy(cRock).lerp(cBasalt, THREE.MathUtils.clamp((y - 6.5) / 14.0, 0, 1));
     } else {
       tmp.copy(cGrass).lerp(cLush, n);
-      if (onTrail) tmp.lerp(cTrail, 0.55);
-      if (y > 2.4) tmp.lerp(cRock, THREE.MathUtils.clamp((y - 2.4) / 4.0, 0, 0.7));
+      if (onTrail) tmp.lerp(cTrail, 0.52);
+      if (y > 2.6) tmp.lerp(cRock, THREE.MathUtils.clamp((y - 2.6) / 4.2, 0, 0.72));
     }
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
@@ -583,13 +886,13 @@ function buildTerrain() {
 
 const waterUniforms = {
   uTime: { value: 0 },
-  uDeepColor: { value: new THREE.Color(0x0a5c6e) },
-  uShallowColor: { value: new THREE.Color(0x28cfcf) },
-  uFoamColor: { value: new THREE.Color(0xe0fcff) }
+  uDeepColor: { value: new THREE.Color(0x0a596c) },
+  uShallowColor: { value: new THREE.Color(0x24c7ca) },
+  uFoamColor: { value: new THREE.Color(0xdffbff) }
 };
 
 function buildWaterLagoon() {
-  const geo = new THREE.PlaneGeometry(120, 140, 32, 32);
+  const geo = new THREE.PlaneGeometry(126, 146, 30, 30);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     transparent: true,
@@ -601,7 +904,7 @@ function buildWaterLagoon() {
       void main() {
         vUv = uv;
         vec3 p = position;
-        float w = sin(p.x * 0.45 + uTime * 2.2) * 0.055 + cos(p.z * 0.52 - uTime * 1.8) * 0.055;
+        float w = sin(p.x * 0.44 + uTime * 2.1) * 0.05 + cos(p.z * 0.50 - uTime * 1.75) * 0.05;
         p.y += w;
         vWave = w;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -615,165 +918,91 @@ function buildWaterLagoon() {
       varying vec2 vUv;
       varying float vWave;
       void main() {
-        float r1 = sin(vUv.x * 64.0 + uTime * 2.5) * cos(vUv.y * 64.0 - uTime * 2.1);
+        float r1 = sin(vUv.x * 62.0 + uTime * 2.4) * cos(vUv.y * 62.0 - uTime * 2.0);
         vec3 col = mix(uDeepColor, uShallowColor, 0.5 + 0.5 * r1);
-        float foam = smoothstep(0.05, 0.10, vWave + r1 * 0.032);
-        col = mix(col, uFoamColor, foam * 0.52);
-        gl_FragColor = vec4(col, 0.84);
+        float foam = smoothstep(0.048, 0.095, vWave + r1 * 0.03);
+        col = mix(col, uFoamColor, foam * 0.48);
+        gl_FragColor = vec4(col, 0.85);
       }
     `
   });
   const water = new THREE.Mesh(geo, mat);
-  water.position.set(24.0, WATER_LEVEL, 14.0);
+  water.position.set(25.0, WATER_LEVEL, 14.0);
   scene.add(water);
 }
 
-function buildLandmarkFoundations() {
+// Sculpted mossy cliff buttresses tucked directly behind the twin waterfalls so they stay grounded
+function buildWaterfallCliffAnchors() {
   const cliffMat = new THREE.MeshLambertMaterial({ map: mossyCliffTex });
-  const rockGeo = new THREE.DodecahedronGeometry(1, 1);
+  const rockGeo = new THREE.IcosahedronGeometry(1, 2);
 
-  const wf1Rocks = [
-    [WF1_POS.x + 8.5, 4.5, WF1_POS.z - 8.0, 12.0, 11.0, 10.0],
-    [WF1_POS.x - 7.5, 2.2, WF1_POS.z - 4.5, 7.5, 6.8, 7.0],
-    [WF1_POS.x + 9.5, 2.6, WF1_POS.z + 3.5, 7.0, 6.5, 7.5]
+  const anchors = [
+    [WF1_POS.x + 8.5, 4.8, WF1_POS.z - 8.2, 12.2, 11.4, 10.2],
+    [WF1_POS.x - 7.5, 2.2, WF1_POS.z - 4.8, 7.6, 6.8, 7.2],
+    [WF2_POS.x + 9.5, 4.2, WF2_POS.z + 0.6, 10.8, 10.2, 11.5]
   ];
-  wf1Rocks.forEach(([x, y, z, sx, sy, sz], i) => {
+  anchors.forEach(([x, y, z, sx, sy, sz], i) => {
     const m = new THREE.Mesh(rockGeo, cliffMat);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
-    m.rotation.set(i * 0.3, i * 0.9, 0.1);
-    scene.add(m);
-  });
-
-  const wf2Rocks = [
-    [WF2_POS.x + 9.5, 4.0, WF2_POS.z + 0.5, 10.5, 10.0, 11.5],
-    [WF2_POS.x + 3.0, 2.4, WF2_POS.z - 9.0, 7.2, 6.5, 6.8]
-  ];
-  wf2Rocks.forEach(([x, y, z, sx, sy, sz], i) => {
-    const m = new THREE.Mesh(rockGeo, cliffMat);
-    m.position.set(x, y, z);
-    m.scale.set(sx, sy, sz);
-    m.rotation.set(0.2, i * 1.1, i * 0.2);
+    m.rotation.set(i * 0.35, i * 0.9, 0.12);
     scene.add(m);
   });
 }
 
-function seededRand(seed) {
-  let s = seed % 2147483647;
-  if (s <= 0) s += 2147483646;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
-
-function buildPrehistoricForest() {
-  const rand = seededRand(777);
-  const spots = [];
-  for (let i = 0; i < 160 && spots.length < 90; i++) {
-    const angle = rand() * Math.PI * 2;
-    const radius = 20.0 + rand() * 60.0;
-    const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
-    if (Math.hypot(x + 2.0, z - 6.0) < 18.0) continue;
-    if (Math.hypot(x - VOLCANO_POS.x, z - VOLCANO_POS.z) < 28.0) continue;
-    if (Math.hypot(x - WF1_POS.x, z - WF1_POS.z) < 14.0) continue;
-    if (Math.hypot(x - WF2_POS.x, z - WF2_POS.z) < 14.0) continue;
-
-    const y = getTerrainHeight(x, z);
-    if (y < WATER_LEVEL + 0.6 || y > 18.0) continue;
-    spots.push({ x, y, z, scale: 0.8 + rand() * 1.0, rot: rand() * Math.PI * 2 });
-  }
-
-  if (!spots.length) return;
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.52, 6.2, 6);
-  trunkGeo.translate(0, 3.1, 0);
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x4b3828 });
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, spots.length);
-
-  const canopyGeo = new THREE.ConeGeometry(2.5, 3.4, 7);
-  const canopyMat = new THREE.MeshLambertMaterial({ color: 0x286332 });
-  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, spots.length * 3);
-
-  const dummy = new THREE.Object3D();
-  const tint = new THREE.Color();
-
-  spots.forEach((sp, i) => {
-    dummy.position.set(sp.x, sp.y - 0.35, sp.z);
-    dummy.rotation.set(0, sp.rot, 0);
-    dummy.scale.set(sp.scale, sp.scale, sp.scale);
-    dummy.updateMatrix();
-    trunks.setMatrixAt(i, dummy.matrix);
-
-    for (let t = 0; t < 3; t++) {
-      const idx = i * 3 + t;
-      const tierScale = (1.12 - t * 0.25) * sp.scale;
-      dummy.position.set(sp.x, sp.y + (4.2 + t * 1.95) * sp.scale, sp.z);
-      dummy.rotation.set(0, sp.rot + t * 0.9, 0);
-      dummy.scale.set(tierScale, tierScale * 0.85, tierScale);
-      dummy.updateMatrix();
-      canopies.setMatrixAt(idx, dummy.matrix);
-      tint.setHSL(0.32 + (rand() - 0.5) * 0.04, 0.45, 0.22 + t * 0.045);
-      canopies.setColorAt(idx, tint);
-    }
-  });
-
-  trunks.instanceMatrix.needsUpdate = true;
-  canopies.instanceMatrix.needsUpdate = true;
-  if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
-  scene.add(trunks);
-  scene.add(canopies);
-}
-
-function buildInstancedJungleFerns() {
+// Lightweight fern accents along the waterfall & lagoon shore (blends naturally with GLB yard grass)
+function buildLagoonShoreFerns() {
   const rand = seededRand(12345);
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
-  shape.quadraticCurveTo(0.34, 0.72, 0.16, 1.7);
-  shape.lineTo(0, 2.2);
-  shape.lineTo(-0.16, 1.7);
-  shape.quadraticCurveTo(-0.34, 0.72, 0, 0);
+  shape.quadraticCurveTo(0.32, 0.68, 0.15, 1.55);
+  shape.lineTo(0, 2.0);
+  shape.lineTo(-0.15, 1.55);
+  shape.quadraticCurveTo(-0.32, 0.68, 0, 0);
 
   const frondGeo = new THREE.ShapeGeometry(shape, 4);
   const pos = frondGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const py = pos.getY(i);
-    pos.setZ(i, py * py * 0.24);
+    pos.setZ(i, py * py * 0.22);
   }
   frondGeo.computeVertexNormals();
+  frondGeo.computeBoundingBox();
 
-  const fernMat = new THREE.MeshLambertMaterial({ color: 0x388542, side: THREE.DoubleSide });
+  const fernMat = applyWindSwayMaterial(
+    new THREE.MeshLambertMaterial({ color: 0x367d3d, side: THREE.DoubleSide }),
+    0.0,
+    2.0,
+    0.16
+  );
 
   const clusters = [];
-  for (let i = 0; i < 120 && clusters.length < 56; i++) {
+  for (let i = 0; i < 90 && clusters.length < 28; i++) {
     const angle = rand() * Math.PI * 2;
-    const r = 8.0 + rand() * 65.0;
-    const cx = Math.cos(angle) * r;
-    const cz = Math.sin(angle) * r;
-    if (Math.hypot(cx - VOLCANO_POS.x, cz - VOLCANO_POS.z) < 24.0) continue;
+    const r = 12.0 + rand() * 34.0;
+    const cx = 24.0 + Math.cos(angle) * r;
+    const cz = -6.0 + Math.sin(angle) * r;
     const cy = getTerrainHeight(cx, cz);
-    if (cy < WATER_LEVEL + 0.2 || cy > 10.0) continue;
+    if (cy < WATER_LEVEL + 0.15 || cy > 4.2) continue;
     clusters.push([cx, cy, cz]);
   }
-
   if (!clusters.length) return;
-  const bladesPerCluster = 6;
-  const total = clusters.length * bladesPerCluster;
-  const inst = new THREE.InstancedMesh(frondGeo, fernMat, total);
 
+  const bladesPerCluster = 5;
+  const inst = new THREE.InstancedMesh(frondGeo, fernMat, clusters.length * bladesPerCluster);
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
   let idx = 0;
   clusters.forEach(([cx, cy, cz], ci) => {
     for (let b = 0; b < bladesPerCluster; b++) {
-      const a = (b / bladesPerCluster) * Math.PI * 2 + ci * 0.5;
-      const sc = 0.65 + (b % 3) * 0.28;
-      dummy.position.set(cx + Math.cos(a) * 0.3, cy - 0.12, cz + Math.sin(a) * 0.3);
-      dummy.rotation.set(0.36, a, 0);
+      const a = (b / bladesPerCluster) * Math.PI * 2 + ci * 0.55;
+      const sc = 0.62 + (b % 3) * 0.24;
+      dummy.position.set(cx + Math.cos(a) * 0.26, cy - 0.1, cz + Math.sin(a) * 0.26);
+      dummy.rotation.set(0.38, a, 0);
       dummy.scale.set(sc, sc, sc);
       dummy.updateMatrix();
       inst.setMatrixAt(idx, dummy.matrix);
-      tint.setHSL(0.31 + (b % 3) * 0.02, 0.48, 0.28 + (ci % 3) * 0.04);
+      tint.setHSL(0.31 + (b % 3) * 0.02, 0.45, 0.27 + (ci % 3) * 0.035);
       inst.setColorAt(idx, tint);
       idx++;
     }
@@ -783,39 +1012,8 @@ function buildInstancedJungleFerns() {
   scene.add(inst);
 }
 
-function buildInstancedBoulders() {
-  const rand = seededRand(999);
-  const rockGeo = new THREE.DodecahedronGeometry(1, 1);
-  const rockMat = new THREE.MeshLambertMaterial({ map: mossyCliffTex });
-
-  const rocks = [];
-  for (let i = 0; i < 120 && rocks.length < 55; i++) {
-    const angle = rand() * Math.PI * 2;
-    const r = 12.0 + rand() * 65.0;
-    const x = Math.cos(angle) * r;
-    const z = Math.sin(angle) * r;
-    if (Math.hypot(x + 2.0, z - 6.0) < 14.0) continue;
-    const y = getTerrainHeight(x, z);
-    if (y < WATER_LEVEL - 0.3 || y > 14.0) continue;
-    rocks.push({ x, y, z, s: 0.8 + rand() * 2.2, rx: rand() * 3, ry: rand() * 3 });
-  }
-  if (!rocks.length) return;
-
-  const inst = new THREE.InstancedMesh(rockGeo, rockMat, rocks.length);
-  const dummy = new THREE.Object3D();
-  rocks.forEach((rk, i) => {
-    dummy.position.set(rk.x, rk.y + rk.s * 0.18, rk.z);
-    dummy.rotation.set(rk.rx, rk.ry, 0);
-    dummy.scale.set(rk.s * 1.25, rk.s * 0.72, rk.s * 1.05);
-    dummy.updateMatrix();
-    inst.setMatrixAt(i, dummy.matrix);
-  });
-  inst.instanceMatrix.needsUpdate = true;
-  scene.add(inst);
-}
-
 /* ==========================================================================
-   PARTICLES
+   ATMOSPHERIC PARTICLES (VOLCANO EMBERS, WATERFALL MIST, FOREST FIREFLIES)
    ========================================================================== */
 function createParticles(count, tex, size, initFn) {
   const geo = new THREE.BufferGeometry();
@@ -831,29 +1029,42 @@ function createParticles(count, tex, size, initFn) {
     blending: THREE.AdditiveBlending
   });
   const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
   scene.add(pts);
   return { pts, positions, velocities, count, initFn };
 }
 
-const embers = createParticles(70, emberGlowTex, 1.4, (i, p, v, first) => {
+const embers = createParticles(64, emberGlowTex, 1.45, (i, p, v, first) => {
   const a = Math.random() * Math.PI * 2;
-  const r = Math.random() * 5.5;
+  const r = Math.random() * 5.8;
   p[i * 3] = VOLCANO_POS.x + Math.cos(a) * r;
-  p[i * 3 + 1] = first ? 28.0 + Math.random() * 26.0 : 30.0 + Math.random() * 4.5;
+  p[i * 3 + 1] = first ? 29.0 + Math.random() * 28.0 : 31.0 + Math.random() * 4.5;
   p[i * 3 + 2] = VOLCANO_POS.z + Math.sin(a) * r;
-  v[i * 3] = (Math.random() - 0.5) * 2.1;
-  v[i * 3 + 1] = 3.4 + Math.random() * 4.0;
-  v[i * 3 + 2] = (Math.random() - 0.5) * 2.1;
+  v[i * 3] = (Math.random() - 0.5) * 2.2;
+  v[i * 3 + 1] = 3.5 + Math.random() * 4.2;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 2.2;
 });
 
-const mist = createParticles(40, mistGlowTex, 2.1, (i, p, v, first) => {
+const mist = createParticles(36, mistGlowTex, 2.2, (i, p, v, first) => {
   const wf = i % 2 === 0 ? { x: WF1_POS.x - 3.5, z: WF1_POS.z + 4.5 } : { x: WF2_POS.x - 4.5, z: WF2_POS.z };
-  p[i * 3] = wf.x + (Math.random() - 0.5) * 7.0;
+  p[i * 3] = wf.x + (Math.random() - 0.5) * 7.2;
   p[i * 3 + 1] = first ? WATER_LEVEL + Math.random() * 3.5 : WATER_LEVEL + 0.1;
-  p[i * 3 + 2] = wf.z + (Math.random() - 0.5) * 7.0;
-  v[i * 3] = (Math.random() - 0.5) * 0.5;
-  v[i * 3 + 1] = 0.6 + Math.random() * 0.7;
-  v[i * 3 + 2] = (Math.random() - 0.5) * 0.5;
+  p[i * 3 + 2] = wf.z + (Math.random() - 0.5) * 7.2;
+  v[i * 3] = (Math.random() - 0.5) * 0.45;
+  v[i * 3 + 1] = 0.55 + Math.random() * 0.65;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 0.45;
+});
+
+const pollen = createParticles(42, pollenGlowTex, 0.72, (i, p, v, first) => {
+  const a = Math.random() * Math.PI * 2;
+  const r = 4.0 + Math.random() * 42.0;
+  p[i * 3] = Math.cos(a) * r;
+  p[i * 3 + 2] = Math.sin(a) * r;
+  const gy = Math.max(WATER_LEVEL, getTerrainHeight(p[i * 3], p[i * 3 + 2]));
+  p[i * 3 + 1] = gy + (first ? 1.0 + Math.random() * 11.0 : 0.8 + Math.random() * 2.0);
+  v[i * 3] = (Math.random() - 0.5) * 0.6;
+  v[i * 3 + 1] = 0.25 + Math.random() * 0.4;
+  v[i * 3 + 2] = (Math.random() - 0.5) * 0.6;
 });
 
 function updateParticles(dt) {
@@ -861,7 +1072,7 @@ function updateParticles(dt) {
     embers.positions[i * 3] += embers.velocities[i * 3] * dt;
     embers.positions[i * 3 + 1] += embers.velocities[i * 3 + 1] * dt;
     embers.positions[i * 3 + 2] += embers.velocities[i * 3 + 2] * dt;
-    if (embers.positions[i * 3 + 1] > 58.0) embers.initFn(i, embers.positions, embers.velocities, false);
+    if (embers.positions[i * 3 + 1] > 60.0) embers.initFn(i, embers.positions, embers.velocities, false);
   }
   embers.pts.geometry.attributes.position.needsUpdate = true;
 
@@ -869,13 +1080,21 @@ function updateParticles(dt) {
     mist.positions[i * 3] += mist.velocities[i * 3] * dt;
     mist.positions[i * 3 + 1] += mist.velocities[i * 3 + 1] * dt;
     mist.positions[i * 3 + 2] += mist.velocities[i * 3 + 2] * dt;
-    if (mist.positions[i * 3 + 1] > WATER_LEVEL + 4.0) mist.initFn(i, mist.positions, mist.velocities, false);
+    if (mist.positions[i * 3 + 1] > WATER_LEVEL + 4.2) mist.initFn(i, mist.positions, mist.velocities, false);
   }
   mist.pts.geometry.attributes.position.needsUpdate = true;
+
+  for (let i = 0; i < pollen.count; i++) {
+    pollen.positions[i * 3] += pollen.velocities[i * 3] * dt;
+    pollen.positions[i * 3 + 1] += pollen.velocities[i * 3 + 1] * dt;
+    pollen.positions[i * 3 + 2] += pollen.velocities[i * 3 + 2] * dt;
+    if (pollen.positions[i * 3 + 1] > 16.0) pollen.initFn(i, pollen.positions, pollen.velocities, false);
+  }
+  pollen.pts.geometry.attributes.position.needsUpdate = true;
 }
 
 /* ==========================================================================
-   GLB LOADER & NORMALIZER WITH CLONE SUPPORT (6 Dinos, 5 Dragons, 3 Phoenixes, etc.)
+   GLB LOADER, TEXTURE OPTIMIZER, VOLCANO SHADING & GPU INSTANCING
    ========================================================================== */
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
@@ -884,7 +1103,7 @@ gltfLoader.setDRACOLoader(dracoLoader);
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
 const entities = {};
-const mixers = [];
+const mixerEntries = []; // { mixer, getPosition: () => Vector3, isHero: boolean, accDt: number }
 let loadedCount = 0;
 let globalPaused = false;
 let globalSpeed = 1.0;
@@ -893,9 +1112,12 @@ let autoTour = false;
 let tourTime = 0;
 let cameraTransition = null;
 let screenShake = 0;
+let frameCounter = 0;
 const joystick = { dx: 0, dy: 0 };
 
-const SAFE_MAX_TEX_SIZE = Math.min(renderer.capabilities.maxTextureSize || 2048, 1024);
+const HERO_MAX_TEX_SIZE = Math.min(renderer.capabilities.maxTextureSize || 2048, 768);
+const PROP_MAX_TEX_SIZE = Math.min(renderer.capabilities.maxTextureSize || 2048, 512);
+const TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
 
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
@@ -907,15 +1129,16 @@ canvas.addEventListener('webglcontextrestored', () => {
   applyQualitySettings();
 }, false);
 
-function clampTexture(tex) {
+function processTexture(tex, maxSize, darkenVolcanoRock) {
   if (!tex || !tex.image) return;
   const img = tex.image;
   const w = img.width || img.naturalWidth || 0;
   const h = img.height || img.naturalHeight || 0;
   if (w <= 0 || h <= 0) return;
-  if (w <= SAFE_MAX_TEX_SIZE && h <= SAFE_MAX_TEX_SIZE) return;
+  const needsResize = w > maxSize || h > maxSize;
+  if (!needsResize && !darkenVolcanoRock) return;
   try {
-    const scale = SAFE_MAX_TEX_SIZE / Math.max(w, h);
+    const scale = needsResize ? maxSize / Math.max(w, h) : 1.0;
     const nw = Math.max(1, Math.round(w * scale));
     const nh = Math.max(1, Math.round(h * scale));
     const c = document.createElement('canvas');
@@ -923,6 +1146,10 @@ function clampTexture(tex) {
     c.height = nh;
     const ctx = c.getContext('2d');
     if (ctx) {
+      if (darkenVolcanoRock) {
+        // Transform pale/chalky daylight rock into rich dark volcanic basalt with crisp contrast
+        ctx.filter = 'brightness(0.56) contrast(1.26) saturate(1.18)';
+      }
       ctx.drawImage(img, 0, 0, nw, nh);
       tex.image = c;
       tex.needsUpdate = true;
@@ -952,7 +1179,64 @@ function sanitizeGeometry(geo) {
   return true;
 }
 
-const TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap'];
+function enhanceVolcanoMaterial(obj, m) {
+  const name = `${obj.name || ''} ${m.name || ''}`.toLowerCase();
+  const isSmoke =
+    name.includes('smoke') || name.includes('ash') || name.includes('cloud') ||
+    name.includes('plume') || name.includes('steam') || m.transparent === true;
+
+  const hasWarmColor = m.color && m.color.r > 0.62 && m.color.g < 0.55 && m.color.b < 0.3;
+  const hasWarmEmissive = m.emissive && (m.emissive.r > 0.25 || m.emissive.g > 0.15);
+  const isLava =
+    !isSmoke && (
+      name.includes('lava') || name.includes('magma') || name.includes('fire') ||
+      name.includes('glow') || name.includes('ember') || name.includes('flame') ||
+      hasWarmColor || hasWarmEmissive
+    );
+
+  if (isSmoke) {
+    // Rich dark volcanic ash smoke instead of blown-out pale grey puffs
+    if (m.color) m.color.multiplyScalar(0.46);
+    if (m.emissive) {
+      m.emissive.setHex(0x1a0905);
+      m.emissiveIntensity = 0.2;
+    }
+    m.roughness = 1.0;
+    m.metalness = 0.0;
+    if (m.transparent && typeof m.opacity === 'number') {
+      m.opacity = Math.min(m.opacity, 0.72);
+    }
+    TEX_SLOTS.forEach((slot) => { if (m[slot]) processTexture(m[slot], PROP_MAX_TEX_SIZE, false); });
+  } else if (isLava) {
+    // Crisp glowing molten lava even in bright daylight!
+    if (m.color) m.color.setHex(0xff6b1a);
+    m.emissive = new THREE.Color(0xff420a);
+    m.emissiveIntensity = 1.75;
+    m.roughness = 0.32;
+    m.metalness = 0.05;
+    TEX_SLOTS.forEach((slot) => { if (m[slot]) processTexture(m[slot], HERO_MAX_TEX_SIZE, false); });
+  } else {
+    // Volcanic mountain basalt rock: deep obsidian charcoal that looks awesome in BOTH Noon & Sunset!
+    if (m.map) {
+      processTexture(m.map, HERO_MAX_TEX_SIZE, true);
+    }
+    TEX_SLOTS.forEach((slot) => {
+      if (slot !== 'map' && m[slot]) processTexture(m[slot], HERO_MAX_TEX_SIZE, false);
+    });
+    if (m.color) {
+      m.color.multiplyScalar(0.48);
+    }
+    m.roughness = 0.94;
+    m.metalness = 0.04;
+    if (m.emissiveMap) {
+      m.emissive = new THREE.Color(0xff4d12);
+      m.emissiveIntensity = 1.5;
+    } else if (m.emissive) {
+      m.emissive.setHex(0x000000);
+      m.emissiveIntensity = 0.0;
+    }
+  }
+}
 
 function computePrimaryBounds(rawScene, anchorToLargestMesh) {
   rawScene.updateMatrixWorld(true);
@@ -980,7 +1264,7 @@ function computePrimaryBounds(rawScene, anchorToLargestMesh) {
   return new THREE.Box3().setFromObject(rawScene);
 }
 
-function normalizeModelRoot(rawScene, targetHeight, landmarkStyle) {
+function normalizeModelRoot(rawScene, targetHeight, landmarkStyle, maxTexSize = HERO_MAX_TEX_SIZE) {
   const toRemove = [];
   rawScene.traverse((obj) => {
     if (obj.isMesh || obj.isPoints || obj.isLine) {
@@ -994,20 +1278,14 @@ function normalizeModelRoot(rawScene, targetHeight, landmarkStyle) {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach((m) => {
         if (!m) return;
-        TEX_SLOTS.forEach((slot) => {
-          if (m[slot]) clampTexture(m[slot]);
-        });
-        // Make volcano & props rich & vibrant across all atmospheres
         if (landmarkStyle === 'volcano') {
-          m.roughness = 0.85;
-          m.metalness = 0.1;
-          if (!m.emissive || m.emissive.getHex() === 0) {
-            m.emissive = new THREE.Color(0xb83a14);
-            m.emissiveIntensity = 0.45;
-          }
+          enhanceVolcanoMaterial(obj, m);
         } else {
-          if (typeof m.metalness === 'number' && m.metalness > 0.65) m.metalness = 0.4;
-          if (typeof m.roughness === 'number' && m.roughness < 0.25) m.roughness = 0.35;
+          TEX_SLOTS.forEach((slot) => {
+            if (m[slot]) processTexture(m[slot], maxTexSize, false);
+          });
+          if (typeof m.metalness === 'number' && m.metalness > 0.6) m.metalness = 0.36;
+          if (typeof m.roughness === 'number' && m.roughness < 0.28) m.roughness = 0.36;
         }
       });
     }
@@ -1041,23 +1319,99 @@ function normalizeModelRoot(rawScene, targetHeight, landmarkStyle) {
 
   if (landmarkStyle === 'volcano') {
     const baseR = Math.max(size.x, size.z) * scale * 0.48;
-    const skirtGeo = new THREE.CylinderGeometry(baseR * 0.92, baseR * 1.25, 9.5, 20);
-    const skirtMat = new THREE.MeshLambertMaterial({ map: volcanicRockTex });
+    const skirtGeo = new THREE.CylinderGeometry(baseR * 0.92, baseR * 1.28, 10.0, 22);
+    const skirtMat = new THREE.MeshLambertMaterial({ map: volcanicBasaltTex });
     const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-    skirt.position.set(0, -3.2, 0);
+    skirt.position.set(0, -3.3, 0);
     wrapper.add(skirt);
+
+    // Subtle molten crater glow disc visible from sky & ridge
+    const craterGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(baseR * 0.16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.72 })
+    );
+    craterGlow.rotation.x = -Math.PI / 2;
+    craterGlow.position.set(0, targetHeight * 0.78, 0);
+    wrapper.add(craterGlow);
   }
 
   if (landmarkStyle === 'waterfall') {
     const wRadius = Math.max(size.x, size.z) * scale * 0.42;
-    const plinthGeo = new THREE.CylinderGeometry(wRadius * 0.88, wRadius * 1.15, 5.5, 14);
+    const plinthGeo = new THREE.CylinderGeometry(wRadius * 0.88, wRadius * 1.16, 5.8, 14);
     const plinthMat = new THREE.MeshLambertMaterial({ map: mossyCliffTex });
     const plinth = new THREE.Mesh(plinthGeo, plinthMat);
-    plinth.position.set(0, -2.5, -wRadius * 0.18);
+    plinth.position.set(0, -2.6, -wRadius * 0.18);
     wrapper.add(plinth);
   }
 
-  return wrapper;
+  wrapper.updateMatrixWorld(true);
+  return { wrapper, scale, size };
+}
+
+/**
+ * Converts any static/foliage GLB model into ultra-fast GPU InstancedMeshes
+ * scattered cleanly across all terrain spots with optional GPU wind sway!
+ */
+function scatterInstancedGLB(rawScene, spots, targetHeight, windAmp = 0.0) {
+  const { wrapper } = normalizeModelRoot(rawScene, targetHeight, null, PROP_MAX_TEX_SIZE);
+  wrapper.updateMatrixWorld(true);
+
+  const extracted = [];
+  wrapper.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    if (!sanitizeGeometry(obj.geometry)) return;
+    obj.geometry.computeBoundingBox();
+    const bb = obj.geometry.boundingBox;
+    const localMinY = bb ? bb.min.y : 0;
+    const localHeight = bb ? Math.max(bb.max.y - bb.min.y, 0.01) : 1.0;
+
+    // Approximate mesh scale so wind amplitude stays physically accurate in world meters
+    const sVec = new THREE.Vector3();
+    obj.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sVec);
+    const avgScale = Math.max((Math.abs(sVec.x) + Math.abs(sVec.y) + Math.abs(sVec.z)) / 3, 0.001);
+    const localWindAmp = windAmp / avgScale;
+
+    let mat = obj.material;
+    if (Array.isArray(mat)) {
+      mat = mat.map((m) => (windAmp > 0 ? applyWindSwayMaterial(m, localMinY, localHeight, localWindAmp) : m));
+    } else if (windAmp > 0) {
+      mat = applyWindSwayMaterial(mat, localMinY, localHeight, localWindAmp);
+    }
+
+    extracted.push({
+      geometry: obj.geometry,
+      material: mat,
+      localMatrix: obj.matrixWorld.clone()
+    });
+  });
+
+  const group = new THREE.Group();
+  if (!extracted.length || !spots.length) return group;
+
+  const dummy = new THREE.Object3D();
+  const finalMat = new THREE.Matrix4();
+
+  extracted.forEach((part) => {
+    const inst = new THREE.InstancedMesh(part.geometry, part.material, spots.length);
+    inst.frustumCulled = false;
+    inst.castShadow = false;
+    inst.receiveShadow = false;
+
+    for (let i = 0; i < spots.length; i++) {
+      const sp = spots[i];
+      dummy.position.set(sp.x, sp.y - (sp.ySink || 0.15), sp.z);
+      dummy.rotation.set(sp.tiltX || 0, sp.rotY || 0, sp.tiltZ || 0);
+      dummy.scale.setScalar(sp.scale || 1.0);
+      dummy.updateMatrix();
+      finalMat.multiplyMatrices(dummy.matrix, part.localMatrix);
+      inst.setMatrixAt(i, finalMat);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    group.add(inst);
+  });
+
+  scene.add(group);
+  return group;
 }
 
 function pickBestClip(clipNames, preferred) {
@@ -1072,22 +1426,43 @@ function pickBestClip(clipNames, preferred) {
   return clipNames[0];
 }
 
-function playEntityClip(id, clipName) {
-  const ent = entities[id];
-  if (!ent || !ent.actions) return;
-  const action = ent.actions[clipName];
+function playInstanceClip(inst, clipName, crossFade = 0.28) {
+  if (!inst || !inst.actions) return;
+  const action = inst.actions[clipName];
   if (!action) return;
-
   action.reset();
   action.enabled = true;
   action.setEffectiveTimeScale(1);
   action.setEffectiveWeight(1);
   action.play();
-
-  if (ent.currentAction && ent.currentAction !== action) {
-    ent.currentAction.crossFadeTo(action, 0.3, false);
+  if (inst.currentAction && inst.currentAction !== action) {
+    inst.currentAction.crossFadeTo(action, crossFade, false);
   }
-  ent.currentAction = action;
+  inst.currentAction = action;
+}
+
+function playEntityClip(id, clipName, applyToPack = false) {
+  const ent = entities[id];
+  if (!ent) return;
+
+  if (ent.instances && ent.instances.length) {
+    playInstanceClip(ent.instances[0], clipName);
+    if (applyToPack) {
+      for (let i = 1; i < ent.instances.length; i++) {
+        playInstanceClip(ent.instances[i], clipName);
+      }
+    }
+  } else if (ent.actions && ent.actions[clipName]) {
+    const action = ent.actions[clipName];
+    action.reset();
+    action.enabled = true;
+    action.play();
+    if (ent.currentAction && ent.currentAction !== action) {
+      ent.currentAction.crossFadeTo(action, 0.28, false);
+    }
+    ent.currentAction = action;
+  }
+
   ent.currentClipName = clipName;
 
   if (clipName.toLowerCase().includes('roar')) {
@@ -1118,20 +1493,21 @@ function loadSingleModel(spec) {
 
             FLORA_PLACEMENTS.forEach((p, idx) => {
               const cloned = idx === 0 ? gltf.scene : SkeletonUtils.clone(gltf.scene);
-              const plantWrapper = normalizeModelRoot(cloned, spec.targetHeight * p.scale, null);
+              const { wrapper: plantWrapper } = normalizeModelRoot(cloned, spec.targetHeight * p.scale, null, PROP_MAX_TEX_SIZE);
               const y = getTerrainHeight(p.x, p.z);
               plantWrapper.position.set(p.x, y - 0.14, p.z);
               plantWrapper.rotation.y = p.rot;
               groveGroup.add(plantWrapper);
 
-              const sh = createContactShadow(1.6 * p.scale);
+              const sh = createContactShadow(1.5 * p.scale);
               sh.position.set(p.x, y + 0.05, p.z);
 
               if (firstClip) {
                 const m = new THREE.AnimationMixer(cloned);
                 m.clipAction(firstClip).play();
-                m.setTime(idx * 0.65);
-                mixers.push(m);
+                m.setTime(idx * 0.55);
+                const posVec = plantWrapper.position;
+                mixerEntries.push({ mixer: m, getPosition: () => posVec, isHero: idx === 0, accDt: 0 });
                 floraMixers.push(m);
               }
             });
@@ -1156,30 +1532,46 @@ function loadSingleModel(spec) {
                 this.currentClipName = name;
               }
             };
-          } else if (spec.kind === 'prop') {
-            // Static or standalone prop models (Ancient Tree, Pink Tree, Jungle Tree, Rocks, Grass)
-            const root = normalizeModelRoot(gltf.scene, spec.targetHeight, null);
-            const groundY = getTerrainHeight(spec.home.x, spec.home.z);
-            root.position.set(spec.home.x, groundY - 0.1, spec.home.z);
-            scene.add(root);
-
-            const clipNames = gltf.animations.map((c, idx) => (c.name && c.name.trim()) ? c.name.trim() : `Anim_${idx + 1}`);
+          } else if (spec.kind === 'instanced_prop') {
+            const clipNames = gltf.animations.map((c, idx) => (c.name && c.name.trim()) ? c.name.trim() : `Wind_${idx + 1}`);
+            const allSpots = spec.spots || [];
+            let heroRoot = null;
             let mixer = null;
             const actions = {};
-            if (gltf.animations.length > 0) {
-              mixer = new THREE.AnimationMixer(gltf.scene);
-              mixers.push(mixer);
+
+            // If this prop has built-in GLB animations (e.g. Pink Blossom Tree), keep spot[0] natively animated
+            // and GPU-instance the rest with synchronized GPU wind sway for guaranteed 60fps!
+            if (spec.keepHeroAnimated && gltf.animations.length > 0 && allSpots.length > 0) {
+              const heroSpot = allSpots[0];
+              const restSpots = allSpots.slice(1);
+              const heroClone = SkeletonUtils.clone(gltf.scene);
+              const { wrapper } = normalizeModelRoot(heroClone, spec.targetHeight * (heroSpot.scale || 1), null, PROP_MAX_TEX_SIZE);
+              wrapper.position.set(heroSpot.x, heroSpot.y - (heroSpot.ySink || 0.25), heroSpot.z);
+              wrapper.rotation.y = heroSpot.rotY || 0;
+              scene.add(wrapper);
+              heroRoot = wrapper;
+
+              mixer = new THREE.AnimationMixer(heroClone);
+              mixerEntries.push({ mixer, getPosition: () => wrapper.position, isHero: true, accDt: 0 });
               gltf.animations.forEach((clip, idx) => {
-                const name = clipNames[idx];
-                actions[name] = mixer.clipAction(clip);
+                actions[clipNames[idx]] = mixer.clipAction(clip);
               });
               const best = pickBestClip(clipNames, 'wind') || clipNames[0];
               if (best && actions[best]) actions[best].play();
+
+              if (restSpots.length > 0) {
+                scatterInstancedGLB(gltf.scene, restSpots, spec.targetHeight, spec.windAmp || 0);
+              }
+            } else {
+              const instGroup = scatterInstancedGLB(gltf.scene, allSpots, spec.targetHeight, spec.windAmp || 0);
+              heroRoot = instGroup;
             }
 
+            const firstSpot = allSpots[0] || { x: spec.home.x, z: spec.home.z, y: getTerrainHeight(spec.home.x, spec.home.z) };
             entities[spec.id] = {
               spec,
-              root,
+              root: heroRoot,
+              focusPos: new THREE.Vector3(firstSpot.x, firstSpot.y, firstSpot.z),
               mixer,
               actions,
               clipNames,
@@ -1188,99 +1580,115 @@ function loadSingleModel(spec) {
               loaded: true
             };
           } else {
-            // Characters & Flyers with multi-clones support (e.g. 6 Dinos, 5 Dragons, 3 Phoenixes, 3 Orcs)
-            const count = 1 + (spec.clones || 0);
+            // Landmarks, Characters (6 T-Rexes, 3 Orcs), and Flyers (5 Dragons, 3 Phoenixes)
+            const territories = spec.territories || null;
+            const routes = spec.routes || null;
+            const count = territories ? territories.length : routes ? routes.length : 1;
+
             const group = new THREE.Group();
             const characterInstances = [];
-            const clipNames = [];
+            const clipNames = gltf.animations.map((clip, idx) => (
+              clip.name && clip.name.trim() ? clip.name.trim() : `Anim_${idx + 1}`
+            ));
             let primaryMixer = null;
             let primaryActions = {};
 
-            gltf.animations.forEach((clip, idx) => {
-              const name = clip.name && clip.name.trim() ? clip.name.trim() : `Anim_${idx + 1}`;
-              clipNames.push(name);
-            });
-
-            const randClones = seededRand(888 + spec.id.length);
-
             for (let c = 0; c < count; c++) {
               const clonedScene = c === 0 ? gltf.scene : SkeletonUtils.clone(gltf.scene);
-              const root = normalizeModelRoot(clonedScene, spec.targetHeight, spec.landmarkStyle);
+              const terr = territories ? territories[c] : null;
+              const route = routes ? routes[c] : null;
+              const scaleMult = terr ? terr.scale : route ? route.scale : 1.0;
 
-              let cx = spec.home.x;
-              let cz = spec.home.z;
-              if (c > 0) {
-                const angle = (c / count) * Math.PI * 2 + randClones() * 0.8;
-                const dist = 3.5 + randClones() * 6.0;
-                cx += Math.cos(angle) * dist;
-                cz += Math.sin(angle) * dist;
-              }
+              const { wrapper: root } = normalizeModelRoot(
+                clonedScene,
+                spec.targetHeight * scaleMult,
+                spec.landmarkStyle,
+                HERO_MAX_TEX_SIZE
+              );
 
+              const cx = terr ? terr.x : route ? route.cx + route.rx : spec.home.x;
+              const cz = terr ? terr.z : route ? route.cz : spec.home.z;
               const groundY = getTerrainHeight(cx, cz);
               const initialY = spec.kind === 'flyer'
-                ? spec.orbitAltitude + (randClones() - 0.5) * 3.0
+                ? (route ? route.alt : spec.orbitAltitude)
                 : spec.landmarkStyle === 'waterfall'
-                ? WATER_LEVEL - 0.4
+                ? WATER_LEVEL - 0.35
                 : groundY - (spec.ySink || 0);
 
               root.position.set(cx, initialY, cz);
-              if (spec.initialYaw) root.rotation.y = spec.initialYaw + (c * 0.7);
+              if (terr && typeof terr.yaw === 'number') {
+                root.rotation.y = terr.yaw;
+              } else if (typeof spec.rotationY === 'number') {
+                root.rotation.y = spec.rotationY;
+              }
               group.add(root);
 
               let shadowMesh = null;
               if (spec.shadowRadius && spec.kind !== 'flyer') {
-                shadowMesh = createContactShadow(spec.shadowRadius * 0.9);
+                shadowMesh = createContactShadow(spec.shadowRadius * scaleMult);
                 shadowMesh.position.set(cx, groundY + 0.06, cz);
-                scene.add(shadowMesh);
               }
 
               const mixer = new THREE.AnimationMixer(clonedScene);
-              mixers.push(mixer);
+              mixerEntries.push({
+                mixer,
+                getPosition: () => root.position,
+                isHero: c === 0 || spec.kind === 'landmark',
+                accDt: 0
+              });
               const actions = {};
               gltf.animations.forEach((clip, idx) => {
                 actions[clipNames[idx]] = mixer.clipAction(clip);
               });
 
-              const best = pickBestClip(clipNames, spec.preferredClip);
-              if (best && actions[best]) {
-                const act = actions[best];
-                act.reset();
-                act.enabled = true;
-                act.play();
-                // Stagger clip timing across clones so they look completely organic and independent!
-                act.time = randClones() * 2.5;
+              let currentAction = null;
+              if (spec.kind === 'landmark') {
+                Object.values(actions).forEach((a) => a.play());
+              } else {
+                const best = pickBestClip(clipNames, spec.preferredClip);
+                if (best && actions[best]) {
+                  const act = actions[best];
+                  act.reset();
+                  act.enabled = true;
+                  act.play();
+                  act.time = c * 0.73;
+                  currentAction = act;
+                }
               }
 
               if (c === 0) {
                 primaryMixer = mixer;
                 primaryActions = actions;
               }
-              characterInstances.push({ root, shadowMesh, mixer, actions });
+              characterInstances.push({
+                root,
+                shadowMesh,
+                mixer,
+                actions,
+                currentAction,
+                territory: terr,
+                route,
+                phase: terr ? terr.phase : route ? route.phase : c * 1.1
+              });
             }
 
             scene.add(group);
 
-            const ent = {
+            entities[spec.id] = {
               spec,
               root: group,
               instances: characterInstances,
               mixer: primaryMixer,
               actions: primaryActions,
               clipNames,
-              currentClipName: pickBestClip(clipNames, spec.preferredClip) || '',
+              currentClipName: pickBestClip(clipNames, spec.preferredClip) || clipNames[0] || '',
               roaming: !!spec.defaultRoam,
-              patrolPhase: spec.id === 'dragon' ? 0.4 : 1.5,
               loaded: true
             };
-            entities[spec.id] = ent;
-
-            if (spec.kind === 'landmark') {
-              Object.values(primaryActions).forEach((a) => a.play());
-            }
           }
 
           loadedCount++;
-          if (splashMsg) splashMsg.textContent = `${spec.name} Ready (${loadedCount}/${MODEL_SPECS.length})`;
+          if (splashMsg) splashMsg.textContent = `${spec.name} (${loadedCount}/${MODEL_SPECS.length})`;
           if (loadedCount >= 1 && splash && !splash.classList.contains('hidden')) {
             splash.classList.add('hidden');
           }
@@ -1303,6 +1711,7 @@ function loadSingleModel(spec) {
 }
 
 async function loadAllModelsSmoothly() {
+  // Load Alpha T-Rex pack first so the world opens immediately
   await loadSingleModel(MODEL_SPECS[0]);
   const queue = MODEL_SPECS.slice(1);
   for (let i = 0; i < queue.length; i += 2) {
@@ -1313,103 +1722,111 @@ async function loadAllModelsSmoothly() {
 }
 
 /* ==========================================================================
-   ENTITY MOVEMENT & CLONE FLIGHT / PATROL
+   ENTITY MOVEMENT, FLIGHT BANKING & PACK AUTONOMY
    ========================================================================== */
 const tmpTargetPos = new THREE.Vector3();
 const tmpDelta = new THREE.Vector3();
 const tmpCamForward = new THREE.Vector3();
 const tmpCamRight = new THREE.Vector3();
+const tmpTourCam = new THREE.Vector3();
+const tmpTourTarget = new THREE.Vector3(-4.0, 5.5, -8.0);
+const tmpYOffset = new THREE.Vector3();
 
-function updateEntities(dt, elapsed) {
+function updateEntities(dt) {
   const effDt = globalPaused ? 0 : dt * globalSpeed;
 
-  Object.values(entities).forEach((ent) => {
-    if (!ent.loaded) return;
+  for (const ent of Object.values(entities)) {
+    if (!ent.loaded || !ent.instances) continue;
     const spec = ent.spec;
 
     if (spec.kind === 'flyer') {
-      if (ent.roaming && ent.instances) {
-        ent.patrolPhase += effDt * spec.orbitSpeed;
-        const baseT = ent.patrolPhase;
-        const isPhoenix = spec.id === 'phoenix';
+      if (!ent.roaming) continue;
+      const isPhoenix = !!spec.isPhoenix;
 
-        ent.instances.forEach((inst, idx) => {
-          const t = baseT + (idx * (Math.PI * 2 / ent.instances.length));
-          const nx = spec.orbitCenter.x + Math.cos(t) * (spec.orbitRadiusX + idx * 1.5);
-          const nz = isPhoenix
-            ? spec.orbitCenter.z + Math.sin(t * 2.0) * (spec.orbitRadiusZ * 0.65)
-            : spec.orbitCenter.z + Math.sin(t + idx) * spec.orbitRadiusZ;
-          const ny = spec.orbitAltitude + Math.sin(t * 1.8 + idx) * 2.2;
+      for (let i = 0; i < ent.instances.length; i++) {
+        const inst = ent.instances[i];
+        const r = inst.route;
+        if (!r) continue;
+        inst.phase += effDt * r.speed;
+        const t = inst.phase;
 
-          const prevX = inst.root.position.x;
-          const prevZ = inst.root.position.z;
-          inst.root.position.set(nx, ny, nz);
-          const vx = nx - prevX;
-          const vz = nz - prevZ;
-          if (Math.hypot(vx, vz) > 0.0005) {
-            inst.root.rotation.y = lerpAngle(inst.root.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * 5.0));
-          }
-        });
+        const nx = r.cx + Math.cos(t) * r.rx;
+        const nz = isPhoenix
+          ? r.cz + Math.sin(t * 2.0) * (r.rz * 0.72)
+          : r.cz + Math.sin(t) * r.rz;
+        const ny = r.alt + Math.sin(t * 1.7 + i) * r.bob;
+
+        const vx = nx - inst.root.position.x;
+        const vz = nz - inst.root.position.z;
+        inst.root.position.set(nx, ny, nz);
+
+        if (Math.hypot(vx, vz) > 0.0005) {
+          const desiredYaw = Math.atan2(vx, vz);
+          const yawDiff = shortestAngleDiff(inst.root.rotation.y, desiredYaw);
+          inst.root.rotation.y += yawDiff * Math.min(1, dt * 5.0);
+          // Smooth aerodynamic wing banking on turns
+          const targetBank = THREE.MathUtils.clamp(-yawDiff * 1.6, -0.34, 0.34);
+          inst.root.rotation.z = THREE.MathUtils.lerp(inst.root.rotation.z, targetBank, Math.min(1, dt * 4.0));
+        }
       }
     } else if (spec.kind === 'character') {
       const isJoy = focusedId === spec.id && Math.hypot(joystick.dx, joystick.dy) > 0.08;
 
-      if (isJoy && ent.instances) {
-        // Control primary instance with joystick, while other clones patrol around it
-        const leader = ent.instances[0];
-        camera.getWorldDirection(tmpCamForward);
-        tmpCamForward.y = 0;
-        tmpCamForward.normalize();
-        tmpCamRight.crossVectors(tmpCamForward, THREE.Object3D.DEFAULT_UP).normalize();
+      for (let i = 0; i < ent.instances.length; i++) {
+        const inst = ent.instances[i];
 
-        const moveX = tmpCamRight.x * joystick.dx + tmpCamForward.x * (-joystick.dy);
-        const moveZ = tmpCamRight.z * joystick.dx + tmpCamForward.z * (-joystick.dy);
-        const mag = Math.min(1, Math.hypot(joystick.dx, joystick.dy));
-        const speed = (mag > 0.72 ? spec.runSpeed : spec.walkSpeed) * effDt;
+        if (i === 0 && isJoy) {
+          // User drives Alpha leader with smooth camera-relative joystick movement
+          camera.getWorldDirection(tmpCamForward);
+          tmpCamForward.y = 0;
+          tmpCamForward.normalize();
+          tmpCamRight.crossVectors(tmpCamForward, THREE.Object3D.DEFAULT_UP).normalize();
 
-        let nx = leader.root.position.x + moveX * speed;
-        let nz = leader.root.position.z + moveZ * speed;
-        const dist = Math.hypot(nx, nz);
-        if (dist > 58.0) {
-          nx = (nx / dist) * 58.0;
-          nz = (nz / dist) * 58.0;
-        }
-        const ny = Math.max(WATER_LEVEL - 0.05, getTerrainHeight(nx, nz));
-        leader.root.position.set(nx, ny, nz);
-        leader.root.rotation.y = lerpAngle(leader.root.rotation.y, Math.atan2(moveX, moveZ), Math.min(1, dt * 9.0));
-        if (leader.shadowMesh) {
-          leader.shadowMesh.position.set(nx, ny + 0.06, nz);
-        }
+          const moveX = tmpCamRight.x * joystick.dx + tmpCamForward.x * (-joystick.dy);
+          const moveZ = tmpCamRight.z * joystick.dx + tmpCamForward.z * (-joystick.dy);
+          const mag = Math.min(1, Math.hypot(joystick.dx, joystick.dy));
+          const speed = (mag > 0.72 ? spec.runSpeed : spec.walkSpeed) * effDt;
 
-        const desired = mag > 0.75
-          ? findClipByKeyword(ent.clipNames, ['run', 'sprint', 'walk'])
-          : findClipByKeyword(ent.clipNames, ['walk', 'move', 'run']);
-        if (desired && ent.currentClipName !== desired) {
-          playEntityClip(spec.id, desired);
-        }
-      } else if (ent.roaming && ent.instances) {
-        ent.patrolPhase += effDt * spec.patrolSpeed;
-        const baseT = ent.patrolPhase;
+          let nx = inst.root.position.x + moveX * speed;
+          let nz = inst.root.position.z + moveZ * speed;
+          const dist = Math.hypot(nx, nz);
+          if (dist > 64.0) {
+            nx = (nx / dist) * 64.0;
+            nz = (nz / dist) * 64.0;
+          }
+          const ny = Math.max(WATER_LEVEL - 0.05, getTerrainHeight(nx, nz));
+          inst.root.position.set(nx, ny, nz);
+          inst.root.rotation.y = lerpAngle(inst.root.rotation.y, Math.atan2(moveX, moveZ), Math.min(1, dt * 9.5));
+          if (inst.shadowMesh) inst.shadowMesh.position.set(nx, ny + 0.06, nz);
 
-        ent.instances.forEach((inst, idx) => {
-          const t = baseT + (idx * (Math.PI * 2 / ent.instances.length));
-          const nx = spec.patrolCenter.x + Math.cos(t) * (spec.patrolRadiusX + (idx % 2) * 2.0);
-          const nz = spec.patrolCenter.z + Math.sin(t + idx * 0.7) * (spec.patrolRadiusZ + (idx % 2) * 2.0);
+          const desired = mag > 0.75
+            ? findClipByKeyword(ent.clipNames, ['run', 'sprint', 'walk'])
+            : findClipByKeyword(ent.clipNames, ['walk', 'move', 'run']);
+          if (desired && ent.currentClipName !== desired) {
+            playEntityClip(spec.id, desired, false);
+          }
+        } else if (ent.roaming || i > 0) {
+          // Pack members #1..N always stay alive and patrol their own territories!
+          const terr = inst.territory;
+          if (!terr) continue;
+          inst.phase += effDt * terr.speed;
+          const t = inst.phase;
+
+          const nx = terr.centerX + Math.cos(t) * terr.rx;
+          const nz = terr.centerZ + Math.sin(t * 0.92 + i * 0.6) * terr.rz;
           const ny = Math.max(WATER_LEVEL - 0.05, getTerrainHeight(nx, nz));
 
           const vx = nx - inst.root.position.x;
           const vz = nz - inst.root.position.z;
           inst.root.position.set(nx, ny, nz);
           if (Math.hypot(vx, vz) > 0.0005) {
-            inst.root.rotation.y = lerpAngle(inst.root.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * 5.0));
+            inst.root.rotation.y = lerpAngle(inst.root.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * 4.5));
           }
-          if (inst.shadowMesh) {
-            inst.shadowMesh.position.set(nx, ny + 0.06, nz);
-          }
-        });
+          if (inst.shadowMesh) inst.shadowMesh.position.set(nx, ny + 0.06, nz);
+        }
       }
     }
-  });
+  }
 }
 
 function findClipByKeyword(clipNames, keywords) {
@@ -1420,20 +1837,24 @@ function findClipByKeyword(clipNames, keywords) {
   return null;
 }
 
-function lerpAngle(a, b, t) {
+function shortestAngleDiff(a, b) {
   let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
   if (diff < -Math.PI) diff += Math.PI * 2;
-  return a + diff * t;
+  return diff;
+}
+
+function lerpAngle(a, b, t) {
+  return a + shortestAngleDiff(a, b) * t;
 }
 
 /* ==========================================================================
-   CAMERA & FOCUS
+   CAMERA, HAND-GLIDE NAVIGATION & FOCUS TRANSITIONS
    ========================================================================== */
 function getEntityFocusTarget(id) {
   if (id === 'overview') {
     return {
-      target: new THREE.Vector3(-2.0, 5.0, -6.0),
-      camPos: new THREE.Vector3(2.0, 15.0, 38.0)
+      target: CAM_START_TARGET.clone(),
+      camPos: CAM_START_POS.clone()
     };
   }
   const ent = entities[id];
@@ -1444,8 +1865,16 @@ function getEntityFocusTarget(id) {
     const t = new THREE.Vector3(spec.home.x, gy + (spec.targetYOffset || 2.5), spec.home.z);
     return { target: t, camPos: t.clone().add(spec.cameraOffset) };
   }
-  const primaryRoot = ent.instances && ent.instances.length ? ent.instances[0].root : ent.root;
-  const target = primaryRoot.position.clone().add(new THREE.Vector3(0, ent.spec.targetYOffset || 2.5, 0));
+
+  let basePos;
+  if (ent.focusPos) {
+    basePos = ent.focusPos.clone();
+  } else if (ent.instances && ent.instances.length) {
+    basePos = ent.instances[0].root.position.clone();
+  } else {
+    basePos = ent.root.position.clone();
+  }
+  const target = basePos.add(tmpYOffset.set(0, ent.spec.targetYOffset || 2.5, 0));
   return { target, camPos: target.clone().add(ent.spec.cameraOffset) };
 }
 
@@ -1479,12 +1908,12 @@ function updateCamera(dt) {
     tmpCamForward.normalize();
     tmpCamRight.crossVectors(tmpCamForward, THREE.Object3D.DEFAULT_UP).normalize();
 
-    const glideSpeed = 26.0 * dt;
+    const glideSpeed = 28.0 * dt;
     const dx = (tmpCamRight.x * joystick.dx + tmpCamForward.x * (-joystick.dy)) * glideSpeed;
     const dz = (tmpCamRight.z * joystick.dx + tmpCamForward.z * (-joystick.dy)) * glideSpeed;
 
-    const nextTargetX = THREE.MathUtils.clamp(controls.target.x + dx, -64.0, 64.0);
-    const nextTargetZ = THREE.MathUtils.clamp(controls.target.z + dz, -64.0, 64.0);
+    const nextTargetX = THREE.MathUtils.clamp(controls.target.x + dx, -68.0, 68.0);
+    const nextTargetZ = THREE.MathUtils.clamp(controls.target.z + dz, -68.0, 68.0);
     const actualDx = nextTargetX - controls.target.x;
     const actualDz = nextTargetZ - controls.target.z;
 
@@ -1494,20 +1923,22 @@ function updateCamera(dt) {
     camera.position.z += actualDz;
 
     const groundUnderTarget = Math.max(WATER_LEVEL, getTerrainHeight(controls.target.x, controls.target.z));
-    const desiredTargetY = groundUnderTarget + 3.4;
+    const desiredTargetY = groundUnderTarget + 3.6;
     const dy = (desiredTargetY - controls.target.y) * Math.min(1, dt * 4.5);
     controls.target.y += dy;
     camera.position.y += dy;
   } else if (autoTour) {
-    tourTime += dt * 0.15;
-    const radius = 48.0 + Math.sin(tourTime * 0.7) * 6.0;
-    const cx = Math.sin(tourTime) * radius;
-    const cz = Math.cos(tourTime) * radius;
-    const cy = 18.5 + Math.sin(tourTime * 1.2) * 4.5;
-    camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 2.0));
-    controls.target.lerp(new THREE.Vector3(-2.0, 5.5, -6.0), Math.min(1, dt * 2.0));
+    tourTime += dt * 0.14;
+    const radius = 50.0 + Math.sin(tourTime * 0.65) * 7.0;
+    tmpTourCam.set(
+      Math.sin(tourTime) * radius,
+      19.0 + Math.sin(tourTime * 1.15) * 4.5,
+      Math.cos(tourTime) * radius
+    );
+    camera.position.lerp(tmpTourCam, Math.min(1, dt * 2.0));
+    controls.target.lerp(tmpTourTarget, Math.min(1, dt * 2.0));
   } else if (cameraTransition) {
-    cameraTransition.t += dt * 1.5;
+    cameraTransition.t += dt * 1.55;
     const ease = 1 - Math.pow(1 - Math.min(1, cameraTransition.t), 3);
     if (focusedId !== 'overview' && entities[focusedId]) {
       const live = getEntityFocusTarget(focusedId);
@@ -1519,9 +1950,8 @@ function updateCamera(dt) {
     if (cameraTransition.t >= 1) cameraTransition = null;
   } else if (focusedId !== 'overview' && entities[focusedId]) {
     const ent = entities[focusedId];
-    const primaryRoot = ent.instances && ent.instances.length ? ent.instances[0].root : ent.root;
-    if (ent.spec.kind === 'character' || ent.spec.kind === 'flyer') {
-      tmpTargetPos.copy(primaryRoot.position);
+    if (ent.instances && ent.instances.length && (ent.spec.kind === 'character' || ent.spec.kind === 'flyer')) {
+      tmpTargetPos.copy(ent.instances[0].root.position);
       tmpTargetPos.y += ent.spec.targetYOffset || 2.5;
       tmpDelta.subVectors(tmpTargetPos, controls.target);
       const alpha = Math.min(1, dt * 5.0);
@@ -1533,7 +1963,7 @@ function updateCamera(dt) {
   if (screenShake > 0.001) {
     camera.position.x += (Math.random() - 0.5) * screenShake;
     camera.position.y += (Math.random() - 0.5) * screenShake;
-    screenShake = Math.max(0, screenShake - dt * 1.2);
+    screenShake = Math.max(0, screenShake - dt * 1.25);
   }
 
   controls.update();
@@ -1545,7 +1975,7 @@ function updateCamera(dt) {
 }
 
 /* ==========================================================================
-   AUDIO
+   SYNTHESIZED AMBIENT AUDIO & ROAR
    ========================================================================== */
 let audioCtx = null;
 let audioMaster = null;
@@ -1589,7 +2019,7 @@ function initAudio() {
   rmF.type = 'lowpass';
   rmF.frequency.value = 80;
   const rmG = audioCtx.createGain();
-  rmG.gain.value = 0.3;
+  rmG.gain.value = 0.28;
   rm.connect(rmF).connect(rmG).connect(audioMaster);
   rm.start();
 }
@@ -1640,7 +2070,7 @@ window.DinoWorld = {
     if (ent.playAllClips) {
       ent.playAllClips(clipName);
     } else {
-      playEntityClip(entityId, clipName);
+      playEntityClip(entityId, clipName, false);
     }
   },
   setEntityRoaming(entityId, roaming) {
@@ -1649,17 +2079,23 @@ window.DinoWorld = {
     ent.roaming = !!roaming;
     if (ent.roaming && ent.spec.kind === 'character') {
       const walk = findClipByKeyword(ent.clipNames, ['walk', 'run']);
-      if (walk) playEntityClip(entityId, walk);
+      if (walk) playEntityClip(entityId, walk, false);
     }
     notifyFocus(entityId, ent.currentClipName, ent.roaming);
   },
   setPaused(p) {
     globalPaused = !!p;
-    mixers.forEach((m) => { m.timeScale = globalPaused ? 0 : globalSpeed; });
+    for (let i = 0; i < mixerEntries.length; i++) {
+      mixerEntries[i].mixer.timeScale = globalPaused ? 0 : globalSpeed;
+    }
   },
   setSpeed(s) {
     globalSpeed = Math.max(0.25, Math.min(2.5, Number(s) || 1.0));
-    if (!globalPaused) mixers.forEach((m) => { m.timeScale = globalSpeed; });
+    if (!globalPaused) {
+      for (let i = 0; i < mixerEntries.length; i++) {
+        mixerEntries[i].mixer.timeScale = globalSpeed;
+      }
+    }
   },
   setAtmosphere,
   setAutoTour(enabled) {
@@ -1681,7 +2117,7 @@ window.DinoWorld = {
     const ent = entities[targetId];
     if (ent && ent.clipNames && ent.clipNames.length) {
       const roarClip = findClipByKeyword(ent.clipNames, ['roar', 'attack', 'fire', 'bite', 'shout']) || ent.clipNames[0];
-      playEntityClip(targetId, roarClip);
+      playEntityClip(targetId, roarClip, true);
     }
     screenShake = 0.6;
     playRoarSound();
@@ -1693,7 +2129,7 @@ window.DinoWorld = {
       const ent = entities[focusedId];
       if (ent.spec.walkable && !ent.roaming) {
         const idle = findClipByKeyword(ent.clipNames, ['idle', 'stand', 'breath']);
-        if (idle && ent.currentClipName !== idle) playEntityClip(focusedId, idle);
+        if (idle && ent.currentClipName !== idle) playEntityClip(focusedId, idle, false);
       }
     }
   },
@@ -1709,14 +2145,12 @@ window.DinoWorld = {
 };
 
 /* ==========================================================================
-   BOOT & MAIN LOOP
+   BOOT & DISTANCE-LOD 60FPS MAIN LOOP
    ========================================================================== */
 buildTerrain();
 buildWaterLagoon();
-buildLandmarkFoundations();
-buildPrehistoricForest();
-buildInstancedJungleFerns();
-buildInstancedBoulders();
+buildWaterfallCliffAnchors();
+buildLagoonShoreFerns();
 setAtmosphere('sunset');
 
 function onResize() {
@@ -1738,17 +2172,35 @@ function animate() {
   requestAnimationFrame(animate);
   if (!renderActive) return;
 
+  frameCounter++;
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
   waterUniforms.uTime.value = elapsed;
-  lavaRimLight.intensity = 0.65 + Math.sin(elapsed * 5.2) * 0.25;
+  windUniforms.uTime.value = elapsed;
+  lavaRimLight.intensity = baseLavaIntensity * (0.85 + Math.sin(elapsed * 4.8) * 0.22);
 
+  // Distance-based Animation LOD: near/hero creatures run full 60fps; far clones throttle cleanly without changing speed
   if (!globalPaused) {
-    for (let i = 0; i < mixers.length; i++) mixers[i].update(dt);
+    const camPos = camera.position;
+    for (let i = 0; i < mixerEntries.length; i++) {
+      const entry = mixerEntries[i];
+      entry.accDt += dt;
+      if (entry.isHero) {
+        entry.mixer.update(entry.accDt);
+        entry.accDt = 0;
+      } else {
+        const distSq = camPos.distanceToSquared(entry.getPosition());
+        const step = distSq > 7225 ? 3 : distSq > 2025 ? 2 : 1; // 85m / 45m thresholds
+        if ((frameCounter + i) % step === 0) {
+          entry.mixer.update(entry.accDt);
+          entry.accDt = 0;
+        }
+      }
+    }
   }
 
-  updateEntities(dt, elapsed);
+  updateEntities(dt);
   updateParticles(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
